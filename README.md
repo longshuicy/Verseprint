@@ -21,6 +21,7 @@ Turns a Chinese poem into a moving picture made of ink dots. The characters deci
 - **Long poems:** more than 62 characters or 18 lines opens one sentence at a time, and each sentence adds to the scene. The last page shows the whole text.
 - **试墨:** paste your own poem. It stays in the browser tab and is never stored or sent.
 - **字库:** see all 60 effects and the characters that trigger them. Tap one to stir it, or save the whole chart as a PNG.
+- **Sound:** off until you turn it on. Each coloured character plucks its own string, and 风, 雨, 水 and 浪 lie quietly under the picture.
 - **Save** any page as a PNG.
 
 ## Run it
@@ -40,6 +41,7 @@ npm run dev
 | --------------- | -------------------------------------------------------------------------------- |
 | `src/effects/`  | The effect library: one self-contained file per effect                           |
 | `src/engine/`   | Dictionary, scene composer, pages of long poems, pen, motion, layout, PNG export |
+| `src/audio/`    | Sounds made in code, with no recordings, and the player                          |
 | `src/poems/`    | Loading poem files and the classics API                                          |
 | `src/ui/`       | React screens and components                                                     |
 | `public/poems/` | Poems as JSON, fetched when needed and never bundled into the code               |
@@ -63,6 +65,7 @@ export default defineEffect({
   slot: 'ground', // where it goes in a scene
   slotOrder: 8, // who wins the slot; lower wins
   motion: sway(1.5),
+  sound: 'wind', // optional; `src/audio/sound.ts` lists them
   draw(g, b) {
     // Draw inside the box b with g.br (stroke), g.wash (stipple) or g.dot.
   },

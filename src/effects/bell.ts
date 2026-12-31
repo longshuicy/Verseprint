@@ -11,6 +11,7 @@ export default defineEffect({
   tone: 'gold',
   slot: 'sky',
   slotOrder: 12,
+  sound: 'bell',
   draw(g, b) {
     const k = g.sq(b);
     const p = k.p(0.5, 0.5);

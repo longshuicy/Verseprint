@@ -4,6 +4,7 @@ import { BackLink } from './controls';
 import { EffectTile } from './EffectTile';
 import { useDocumentTitle } from 'usehooks-ts';
 import { SaveButton } from './SaveButton';
+import { SoundButton } from './SoundButton';
 import { useStage } from './useStage';
 
 /** 字库: every effect and the characters that trigger it. */
@@ -16,6 +17,7 @@ export function LibraryScreen() {
         年轮
       </BackLink>
       <SaveButton take={librarySheet} alt="字库的图片" wide={wide} />
+      <SoundButton />
       <h1>字库</h1>
       {GROUPS.map((group) => (
         <section key={group} aria-label={group}>

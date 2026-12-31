@@ -12,6 +12,7 @@ export default defineEffect({
   tone: 'blue',
   slot: 'ground',
   slotOrder: 1,
+  sound: 'waves',
   lead: 5,
   motion: roll,
   draw(g, b) {

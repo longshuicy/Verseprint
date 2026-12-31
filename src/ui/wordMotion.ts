@@ -1,3 +1,4 @@
+import { sound } from '../audio/player';
 import { ARRIVE } from '../engine/burst';
 import { effectColor } from '../engine/dictionary';
 import type { Painting } from '../engine/painting';
@@ -56,4 +57,5 @@ export function sendInk(
     color: effectColor(id),
   });
   dissolve(el);
+  sound.tap(id, char, isCalm() ? 0 : ARRIVE);
 }

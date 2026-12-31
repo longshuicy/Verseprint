@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useIntersectionObserver } from 'usehooks-ts';
+import { sound } from '../audio/player';
 import { hintOf } from '../effects';
 import type { Effect } from '../engine/effect';
 import { hash } from '../engine/math';
@@ -44,6 +45,7 @@ export function EffectTile({ effect }: { effect: Effect }) {
   // A shortcut for pointers. The name is the button for everyone else.
   const tapPicture = () => {
     painting.current?.touch(id);
+    sound.tap(id);
     name.current?.querySelectorAll('button').forEach(answer);
   };
   return (

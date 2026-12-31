@@ -27,6 +27,7 @@ export default defineEffect({
   tone: 'blue',
   slot: 'ground',
   slotOrder: 2,
+  sound: 'water',
   lead: 15,
   motion: roll,
   draw(g, b) {

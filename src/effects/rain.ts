@@ -11,6 +11,7 @@ export default defineEffect({
   tone: 'slate',
   slot: 'air',
   slotOrder: 2,
+  sound: 'rain',
   lead: 7,
   motion: (m, t, h, push) => {
     if (m.y < h * 0.84) {

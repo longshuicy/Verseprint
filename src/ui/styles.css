@@ -494,6 +494,30 @@ a {
   right: 10px;
   top: 10px;
 }
+.sound {
+  position: absolute;
+  color: var(--soft);
+}
+.sound[aria-pressed='true'] {
+  color: var(--ink);
+}
+.poem .sound,
+.library .sound {
+  right: 66px;
+  top: 10px;
+}
+.tree .sound {
+  right: 8px;
+  bottom: 8px;
+}
+/* On the short side of a phone the buttons fill the right corner. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .tree .sound {
+    right: auto;
+    left: 104px;
+    bottom: 20px;
+  }
+}
 .player {
   position: absolute;
   bottom: 18px;

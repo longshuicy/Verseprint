@@ -10,6 +10,7 @@ export default defineEffect({
   tone: 'blue',
   slot: 'far',
   slotOrder: 1,
+  sound: 'water',
   lead: 13,
   motion: (m, t, _h, push) => {
     m.x += Math.sin(t * 2 + m.y * 0.06) * 0.9 * push;

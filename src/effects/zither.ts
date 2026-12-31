@@ -24,6 +24,7 @@ export default defineEffect({
   tone: 'violet',
   slot: 'obj',
   slotOrder: 12,
+  sound: 'strum',
   /** A guqin laid on the slant, with its head at the upper right. */
   draw(g, b) {
     const k = g.sq(b);

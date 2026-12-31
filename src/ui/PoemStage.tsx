@@ -1,5 +1,14 @@
-import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { useDocumentTitle } from 'usehooks-ts';
+import { sound } from '../audio/player';
 import { effectColor } from '../engine/dictionary';
 import type { Clearing, Painting } from '../engine/painting';
 import { readPoem, type Page } from '../engine/pages';
@@ -9,6 +18,7 @@ import type { PoemText } from '../poems/types';
 import { Arrow } from './controls';
 import { InkCanvas } from './InkCanvas';
 import { SaveButton } from './SaveButton';
+import { SoundButton } from './SoundButton';
 import type { Stage } from './useStage';
 import { answer, sendInk } from './wordMotion';
 
@@ -66,6 +76,10 @@ export function PoemStage({
   }, [page, before, w, h, clear, player, long, playerAt]);
   useDocumentTitle(poem.title ? `${poem.title} · 字生万物` : '字生万物');
 
+  const heard = an.ids.join();
+  useEffect(() => sound.scene(heard.split(',')), [heard]);
+  useEffect(() => () => sound.scene([]), []);
+
   const save = () => {
     painting.current?.settle();
     return snapshot(canvas.current!, page, w);
@@ -73,6 +87,14 @@ export function PoemStage({
 
   // A shortcut for pointers. The characters themselves are the buttons for everyone else.
   const pressed = useRef([0, 0]);
+  const trail = useRef([0, 0]);
+  /** Drawing a finger through the ink raises a little wind. */
+  const stir = (e: PointerEvent<HTMLElement>) => {
+    const [x, y] = trail.current;
+    trail.current = [e.clientX, e.clientY];
+    if (e.buttons && !(e.target as Element).closest('button, a, .desk, .save'))
+      sound.stir(Math.hypot(e.clientX - x, e.clientY - y));
+  };
   const tapPicture = (e: MouseEvent<HTMLElement>) => {
     const target = e.target as Element;
     const [x, y] = pressed.current;
@@ -83,13 +105,15 @@ export function PoemStage({
     // Blank paper turns the page of a long poem.
     if (!id) return void (step < last && go(1));
     painting.current?.touch(id);
+    sound.tap(id);
     e.currentTarget.querySelectorAll(`.words [data-effect="${id}"]`).forEach(answer);
   };
 
   return (
     <main
       className="screen poem"
-      onPointerDown={(e) => (pressed.current = [e.clientX, e.clientY])}
+      onPointerDown={(e) => (pressed.current = trail.current = [e.clientX, e.clientY])}
+      onPointerMove={stir}
       onClick={tapPicture}
     >
       <InkCanvas options={options} label="由这首诗生成的墨点画" canvasRef={canvas} paintingRef={painting} />
@@ -148,6 +172,7 @@ export function PoemStage({
         )}
       </article>
       <SaveButton take={save} alt="这首诗的图片" wide={wide} />
+      <SoundButton />
       {children}
       {player && (
         <div className={long ? 'player long' : 'player'} style={{ left: `${playerAt * 100}%` }}>

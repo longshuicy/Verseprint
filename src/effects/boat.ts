@@ -13,6 +13,7 @@ export default defineEffect({
   tone: 'blue',
   slot: 'obj',
   slotOrder: 1,
+  sound: 'water',
   lead: 21,
   motion: bob(1),
   draw(g, b) {

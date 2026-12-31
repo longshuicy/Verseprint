@@ -1,3 +1,4 @@
+import type { Sound } from '../audio/sound';
 import type { Motion } from './motion';
 import type { Tone } from './palette';
 import type { Pen } from './pen';
@@ -48,6 +49,8 @@ export interface Effect {
   draw(g: Pen, b: Box, ctx?: DrawContext): void;
   /** How the dots move. Without it they shimmer in place. */
   motion?: Motion;
+  /** What it sounds like when tapped. Without it, a drop of ink. */
+  sound?: Sound;
 }
 
 /** Identity helper that gives effect files type checking and completion. */

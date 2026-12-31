@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useDocumentTitle } from 'usehooks-ts';
+import { sound } from '../audio/player';
 import type { Lens } from '../engine/lens';
 import type { Painting, PaintingOptions, Spin } from '../engine/painting';
 import { drawTree, ringAt } from '../engine/tree';
@@ -8,6 +9,7 @@ import type { Poem } from '../poems/types';
 import { usePoems, type PoemSet } from '../poems/usePoems';
 import { Arrow, SetTabs } from './controls';
 import { InkCanvas } from './InkCanvas';
+import { SoundButton } from './SoundButton';
 import { useStage, type Stage } from './useStage';
 
 export interface Selection {
@@ -20,6 +22,8 @@ const RINGS = 25;
 
 /** Movement under this many px is a tap, not a turn. */
 const TAP = 7;
+/** One wooden click for each turn of this many radians. */
+const NOTCH = Math.PI / 15;
 /** A finger resting this long picks up the magnifying glass. */
 const HOLD_MS = 260;
 
@@ -91,7 +95,11 @@ export function TreeScreen({
 
   const poem = poems[index];
   const step = (d: number) => poems.length && onSelect(set, (index + d + poems.length) % poems.length);
-  const open = () => poem && navigate(`/poem/${set}/${poem.id}`);
+  const open = () => {
+    if (!poem) return;
+    sound.bell();
+    navigate(`/poem/${set}/${poem.id}`);
+  };
 
   const place = treePlace(stage);
   const reach = place.radius * 1.06;
@@ -155,6 +163,7 @@ export function TreeScreen({
     const dt = Math.max(8, e.timeStamp - d.time) / 1000;
     // Moving straight through the centre would otherwise whip the tree around.
     const speed = Math.max(-5, Math.min(5, d.speed * 0.6 + (turn / dt) * 0.4));
+    if (Math.floor(spin.angle / NOTCH) !== Math.floor((spin.angle + turn) / NOTCH)) sound.tick();
     spin.angle += turn;
     drag.current = { ...d, a, speed, time: e.timeStamp, moved: true };
     painting.current?.redraw();
@@ -180,7 +189,10 @@ export function TreeScreen({
     );
     if (ring < 0) return;
     if (first + ring === index) open();
-    else onSelect(set, first + ring);
+    else {
+      sound.note(poems[first + ring].id);
+      onSelect(set, first + ring);
+    }
   };
 
   return (
@@ -228,6 +240,7 @@ export function TreeScreen({
       <Link to="/library" className="library-link" aria-label="字库，看每个字变成什么">
         字库
       </Link>
+      <SoundButton />
     </main>
   );
 }

@@ -10,6 +10,7 @@ export default defineEffect({
   tone: 'jade',
   slot: 'air',
   slotOrder: 4,
+  sound: 'wind',
   lead: 26,
   motion: (m, t, _h, push) => {
     m.x += Math.sin(t * 0.9 + m.y * 0.02) * 16 * push;

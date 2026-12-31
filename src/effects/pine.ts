@@ -12,6 +12,7 @@ export default defineEffect({
   tone: 'jade',
   slot: 'sky',
   slotOrder: 3,
+  sound: 'wind',
   lead: 10,
   motion: sway(0.6),
   draw(g, b) {
