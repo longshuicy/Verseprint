@@ -23,7 +23,7 @@ test('ink leaves from the character and lands on its own effect', () => {
   const b = startBurst(
     'moon',
     [dot(200, 90, 'moon'), dot(220, 110, 'moon'), dot(9, 9, 'water')],
-    letter,
+    [letter],
     rng(1),
   );
   expect([b.x, b.y]).toEqual([210, 100]);
@@ -38,9 +38,16 @@ test('ink leaves from the character and lands on its own effect', () => {
 });
 
 test('ink gathers back into the character when its effect is not in the picture', () => {
-  const b = startBurst('moon', [dot(9, 9, 'water')], letter, rng(1));
+  const b = startBurst('moon', [dot(9, 9, 'water')], [letter], rng(1));
   expect(b.flights.length).toBeGreaterThan(50);
   expect(b.flights.every((f) => f.to === f.from)).toBe(true);
+});
+
+test('every character of a phrase sends its ink', () => {
+  const b = startBurst('moon', [dot(200, 90, 'moon')], [letter, { ...letter, y: 500 }], rng(1));
+  const near = (y: number) => b.flights.filter((f) => Math.abs(f.from[1] - y) < 40).length;
+  expect(near(400)).toBeGreaterThan(50);
+  expect(near(500)).toBe(near(400));
 });
 
 test('a burst starts and ends at rest', () => {

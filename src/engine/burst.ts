@@ -8,7 +8,7 @@ export const ARRIVE = 0.85;
 export const BURST_LENGTH = 7.5;
 const WAVE_SPEED = 620;
 
-/** What a tapped character sets off in the picture. */
+/** What a tapped word sets off in the picture. */
 export interface Burst {
   /** Effect id that was tapped. */
   id: string;
@@ -87,38 +87,33 @@ function inkOf(char: string, size: number): [number, number][] {
   return out;
 }
 
-/** Send a character's ink to the dots of its effect. Without any, it scatters and gathers again. */
-export function startBurst(
-  id: string,
-  dots: Dot[],
-  letter: Letter | null,
-  R: Rng,
-  guests: Dot[] = [],
-): Burst {
+/** Send a word's ink to the dots of its effect. Without any, it scatters and gathers again. */
+export function startBurst(id: string, dots: Dot[], letters: Letter[], R: Rng, guests: Dot[] = []): Burst {
   const own = guests.length ? guests : dots.filter((d) => d.k === id);
-  const mean = (f: (d: Dot) => number) => own.reduce((s, d) => s + f(d), 0) / own.length;
-  const x = own.length ? mean((d) => d.x) : (letter?.x ?? 0);
-  const y = own.length ? mean((d) => d.y) : (letter?.y ?? 0);
-  if (!letter) return { id, age: ARRIVE, x, y, flights: [], color: '', guests };
+  const around: { x: number; y: number }[] = own.length ? own : letters;
+  const x = around.reduce((s, d) => s + d.x, 0) / (around.length || 1);
+  const y = around.reduce((s, d) => s + d.y, 0) / (around.length || 1);
+  if (!letters.length) return { id, age: ARRIVE, x, y, flights: [], color: '', guests };
 
-  const flights = inkOf(letter.char, letter.size).map(([u, v]): Flight => {
-    const from: [number, number] = [letter.x + u, letter.y + v];
-    const goal = own.length ? own[Math.floor(R() * own.length)] : null;
-    const to: [number, number] = goal ? [goal.x, goal.y] : from;
-    // Every fleck first bursts away from the character, then bends towards its goal.
-    const a = Math.atan2(v, u) + (R() - 0.5) * 1.4;
-    const far = letter.size * (goal ? 1 : 1.6) * (0.8 + R() * 2);
-    const start = 0.08 + R() * 0.22;
-    return {
-      from,
-      via: [from[0] + Math.cos(a) * far, from[1] + Math.sin(a) * far],
-      to,
-      r: letter.size / 40 + R() * 0.7,
-      start,
-      end: ARRIVE + (R() - 0.3) * 0.35,
-    };
-  });
-  return { id, age: 0, x, y, flights, color: letter.color, guests };
+  const flightsOf = (letter: Letter) =>
+    inkOf(letter.char, letter.size).map(([u, v]): Flight => {
+      const from: [number, number] = [letter.x + u, letter.y + v];
+      const goal = own.length ? own[Math.floor(R() * own.length)] : null;
+      const to: [number, number] = goal ? [goal.x, goal.y] : from;
+      // Every fleck first bursts away from the character, then bends towards its goal.
+      const a = Math.atan2(v, u) + (R() - 0.5) * 1.4;
+      const far = letter.size * (goal ? 1 : 1.6) * (0.8 + R() * 2);
+      const start = 0.08 + R() * 0.22;
+      return {
+        from,
+        via: [from[0] + Math.cos(a) * far, from[1] + Math.sin(a) * far],
+        to,
+        r: letter.size / 40 + R() * 0.7,
+        start,
+        end: ARRIVE + (R() - 0.3) * 0.35,
+      };
+    });
+  return { id, age: 0, x, y, flights: letters.flatMap(flightsOf), color: letters[0].color, guests };
 }
 
 /** Where a fleck is, or null before it leaves and after it lands. */

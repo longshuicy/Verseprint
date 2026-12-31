@@ -547,10 +547,19 @@ a {
   letter-spacing: 1px;
   text-indent: 1px;
 }
-/* Each column of a new sentence soaks into the paper. */
+/* Each column of a new sentence soaks into the paper. No filter may stay on afterwards: it can soften type. */
 @media (prefers-reduced-motion: no-preference) {
   .scene p {
-    animation: soak 0.9s ease-out both;
+    animation: soak 0.9s ease-out backwards;
+  }
+  /* The whole text has too many columns to wait for, so it appears at once and sharp. */
+  .full {
+    animation: appear 0.5s ease-out backwards;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
   }
   @keyframes soak {
     from {

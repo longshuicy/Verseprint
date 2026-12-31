@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { useDocumentTitle } from 'usehooks-ts';
 import { sound } from '../audio/player';
-import { effectColor } from '../engine/dictionary';
+import { effectColor, runsOf } from '../engine/dictionary';
 import type { Clearing, Painting } from '../engine/painting';
 import { readPoem, type Page } from '../engine/pages';
 import { poemPainting } from '../engine/poemPainting';
@@ -39,8 +39,8 @@ interface Props {
 const NO_CLEARINGS: Clearing[] = [];
 
 /**
- * 诗境: the painting with the poem's words over it. Tap a coloured character and its ink flies into the
- * picture. Tap the picture and its characters answer. A long poem opens one sentence at a time, each adding
+ * 诗境: the painting with the poem's words over it. Tap a coloured word and its ink flies into the
+ * picture. Tap the picture and its words answer. A long poem opens one sentence at a time, each adding
  * to the scene, and ends with the whole text.
  */
 export function PoemStage({
@@ -85,7 +85,7 @@ export function PoemStage({
     return snapshot(canvas.current!, page, w);
   };
 
-  // A shortcut for pointers. The characters themselves are the buttons for everyone else.
+  // A shortcut for pointers. The words themselves are the buttons for everyone else.
   const pressed = useRef([0, 0]);
   const trail = useRef([0, 0]);
   /** Drawing a finger through the ink raises a little wind. */
@@ -109,6 +109,15 @@ export function PoemStage({
     e.currentTarget.querySelectorAll(`.words [data-effect="${id}"]`).forEach(answer);
   };
 
+  /** A whole word, even when it runs on into the next column. */
+  const wordText = (word: number | null) =>
+    lines.map((line, i) => [...line].filter((_, j) => an.words[i][j] === word).join('')).join('');
+  const tapWord = (e: MouseEvent<HTMLElement>, id: string) => {
+    const { word } = e.currentTarget.dataset;
+    const parts = e.currentTarget.closest('.words')!.querySelectorAll(`[data-word="${word}"]`);
+    sendInk([...parts], id, L.fontSize, canvas.current, painting.current);
+  };
+
   return (
     <main
       className="screen poem"
@@ -120,31 +129,29 @@ export function PoemStage({
       <article aria-label={poem.title || '无题'}>
         <div
           key={step}
-          className={long ? 'words scene' : 'words'}
+          className={!long ? 'words' : step < last ? 'words scene' : 'words full'}
           aria-live={long ? 'polite' : undefined}
           style={{ right: w - L.right, top: L.top, gap: L.pitch - L.fontSize, fontSize: L.fontSize }}
         >
           {lines.map((line, i) => (
             <p key={i} style={{ letterSpacing: L.adv - L.fontSize, animationDelay: `${i * 0.16}s` }}>
-              {[...line].map((char, j) => {
-                const id = an.marks[i][j];
-                return id ? (
+              {runsOf(line, an.marks[i], an.words[i]).map(({ text, id, word }, j) =>
+                id ? (
                   <button
                     key={j}
                     type="button"
                     data-effect={id}
-                    aria-label={`看“${char}”动起来`}
+                    data-word={word}
+                    aria-label={`看“${wordText(word)}”动起来`}
                     style={{ color: effectColor(id) }}
-                    onClick={(e) =>
-                      sendInk(e.currentTarget, char, id, L.fontSize, canvas.current, painting.current)
-                    }
+                    onClick={(e) => tapWord(e, id)}
                   >
-                    {char}
+                    {text}
                   </button>
                 ) : (
-                  <span key={j}>{char}</span>
-                );
-              })}
+                  <span key={j}>{text}</span>
+                ),
+              )}
             </p>
           ))}
         </div>

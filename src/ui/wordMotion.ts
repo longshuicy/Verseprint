@@ -1,11 +1,11 @@
 import { sound } from '../audio/player';
-import { ARRIVE } from '../engine/burst';
+import { ARRIVE, type Letter } from '../engine/burst';
 import { effectColor } from '../engine/dictionary';
 import type { Painting } from '../engine/painting';
 
 const isCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The character breaks into ink, stays away while the ink flies, then soaks back into the paper. */
+/** The word breaks into ink, stays away while the ink flies, then soaks back into the paper. */
 function dissolve(el: Element) {
   for (const a of el.getAnimations()) a.cancel();
   if (isCalm()) return void el.animate({ opacity: [1, 0.35, 1] }, 700);
@@ -23,7 +23,7 @@ function dissolve(el: Element) {
   );
 }
 
-/** The picture was tapped: show which characters drew it. */
+/** The picture was tapped: show which words drew it. */
 export function answer(el: Element) {
   for (const a of el.getAnimations()) a.cancel();
   if (isCalm()) return void el.animate({ opacity: [1, 0.35, 1] }, 700);
@@ -37,25 +37,34 @@ export function answer(el: Element) {
   );
 }
 
-/** A character was tapped: its ink flies into the picture. */
+/** Every character inside an element, with the middle of its ink relative to `origin`. */
+function lettersOf(el: Element, size: number, color: string, origin: DOMRect): Letter[] {
+  const text = el.firstChild;
+  if (!text) return [];
+  const range = document.createRange();
+  let at = 0;
+  return [...(text.textContent ?? '')].map((char) => {
+    range.setStart(text, at);
+    range.setEnd(text, (at += char.length));
+    const box = range.getBoundingClientRect();
+    return { char, x: box.x + box.width / 2 - origin.x, y: box.y + size / 2 - origin.y, size, color };
+  });
+}
+
+/** A word was tapped: its ink flies into the picture. A word that runs on into the next column has two parts. */
 export function sendInk(
-  el: Element,
-  char: string,
+  parts: Element[],
   id: string,
   size: number,
   canvas: HTMLCanvasElement | null,
   painting: Painting | null,
 ) {
   if (!canvas || !painting) return;
-  const box = el.getBoundingClientRect();
+  // Measure at rest, not halfway through an earlier tap.
+  for (const el of parts) for (const a of el.getAnimations()) a.cancel();
   const origin = canvas.getBoundingClientRect();
-  painting.touch(id, {
-    char,
-    x: box.x + box.width / 2 - origin.x,
-    y: box.y + size / 2 - origin.y,
-    size,
-    color: effectColor(id),
-  });
-  dissolve(el);
-  sound.tap(id, char, isCalm() ? 0 : ARRIVE);
+  const letters = parts.flatMap((el) => lettersOf(el, size, effectColor(id), origin));
+  painting.touch(id, letters);
+  parts.forEach(dissolve);
+  sound.tap(id, letters.map((l) => l.char).join(''), isCalm() ? 0 : ARRIVE);
 }

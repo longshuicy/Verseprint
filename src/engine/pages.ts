@@ -14,8 +14,6 @@ const SCENE_MIN = 8;
 /** Effects in one scene of a long poem: this sentence's, then the latest earlier ones. */
 const SCENE_EFFECTS = 4;
 
-type Marks = (string | null)[];
-
 /** What one screen shows: a whole poem, or one sentence of a long one. */
 export interface Page {
   poem: PoemText;
@@ -54,9 +52,13 @@ export function scenesOf(text: string): string[][] {
 }
 
 /** Run the lines on into columns of equal height, with a space between lines. */
-export function pour(lines: string[], marks: Marks[], rows: number): { lines: string[]; marks: Marks[] } {
-  const out = { lines: [''], marks: [[]] as Marks[] };
-  const add = (char: string, mark: string | null) => {
+export function pour<T>(
+  lines: string[],
+  marks: (T | null)[][],
+  rows: number,
+): { lines: string[]; marks: (T | null)[][] } {
+  const out = { lines: [''], marks: [[]] as (T | null)[][] };
+  const add = (char: string, mark: T | null) => {
     if (out.lines[out.lines.length - 1].length >= rows) {
       out.lines.push('');
       out.marks.push([]);
@@ -91,6 +93,7 @@ export function readPoem(poem: PoemText, w: number, h: number): Page[] {
   let from = 0;
   const pages = scenesOf(poem.text).map((part): Omit<Page, 'room'> => {
     const marks = whole.marks.slice(from, from + part.length);
+    const words = whole.words.slice(from, from + part.length);
     from += part.length;
     const fresh = [...new Set(marks.flat())].filter((id) => id !== null).sort((a, b) => rank(a) - rank(b));
     const ids = [...fresh];
@@ -104,14 +107,16 @@ export function readPoem(poem: PoemText, w: number, h: number): Page[] {
       ids.push(id);
     }
     earlier = [...fresh, ...earlier.filter((id) => !fresh.includes(id))];
-    return { poem, lines: part, an: { ...whole, marks, ids, fresh }, L: layout(part, w, h, poem) };
+    return { poem, lines: part, an: { ...whole, marks, words, ids, fresh }, L: layout(part, w, h, poem) };
   });
 
   let best: Omit<Page, 'room'> | null = null;
   for (let rows = 6; rows <= 48; rows++) {
     const p = pour(lines, whole.marks, rows);
     const L = layout(p.lines, w, h, poem);
-    if (!best || L.adv > best.L.adv) best = { poem, lines: p.lines, an: { ...whole, marks: p.marks }, L };
+    if (best && L.adv <= best.L.adv) continue;
+    const words = pour(lines, whole.words, rows).marks;
+    best = { poem, lines: p.lines, an: { ...whole, marks: p.marks, words }, L };
   }
   pages.push(best!);
 
