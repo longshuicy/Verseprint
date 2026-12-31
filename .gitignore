@@ -1,0 +1,43 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# test and tool caches
+coverage/
+.vite/
+.vitest/
+.eslintcache
+playwright-report/
+test-results/
+
+# environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# editors and OS
+.DS_Store
+Thumbs.db
+*.swp
+*.local
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# local assistant settings and generated graphs
+.claude/
+graphify-out/

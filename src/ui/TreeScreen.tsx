@@ -1,0 +1,244 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useDocumentTitle } from 'usehooks-ts';
+import type { Lens } from '../engine/lens';
+import type { Painting, PaintingOptions, Spin } from '../engine/painting';
+import { drawTree, ringAt } from '../engine/tree';
+import type { Poem } from '../poems/types';
+import { usePoems, type PoemSet } from '../poems/usePoems';
+import { Arrow } from './controls';
+import { InkCanvas } from './InkCanvas';
+import { useStage, type Stage } from './useStage';
+
+export interface Selection {
+  set: PoemSet;
+  index: number;
+}
+
+/** More rings than this would be too thin to read. */
+const RINGS = 25;
+
+const SETS: { set: PoemSet; name: string; label: string }[] = [
+  { set: 'abai', name: '阿白', label: '阿白的诗' },
+  { set: 'classics', name: '名家', label: '名家的诗' },
+];
+
+/** Movement under this many px is a tap, not a turn. */
+const TAP = 7;
+/** A finger resting this long picks up the magnifying glass. */
+const HOLD_MS = 260;
+
+const treePlace = ({ w, h, portrait }: Stage) => ({
+  cx: portrait ? w / 2 : w * 0.389,
+  cy: portrait ? h * 0.386 : h * 0.502,
+  radius: portrait ? Math.min(w * 0.441, h * 0.21) : Math.min(w * 0.33, h * 0.413),
+});
+
+function treePainting(
+  poems: Poem[],
+  selected: number,
+  stage: Stage,
+  spin: Spin,
+  lens: Lens,
+): PaintingOptions {
+  const { w, h } = stage;
+  const { cx, cy, radius } = treePlace(stage);
+  spin.x = cx;
+  spin.y = cy;
+  return {
+    w,
+    h,
+    live: true,
+    spin,
+    lens,
+    seed: 11,
+    text: poems.map((p) => p.text).join(''),
+    paint: (g) => drawTree(g, { cx, cy, radius, poems, selected }),
+  };
+}
+
+/** 年轮: one ring per poem. Drag to turn, tap a ring to choose it, tap it again to open it. A mouse over the
+ * tree, or a finger held on it, is a magnifying glass. */
+export function TreeScreen({
+  selection: { set, index },
+  onSelect,
+}: {
+  selection: Selection;
+  onSelect: (set: PoemSet, index: number) => void;
+}) {
+  const stage = useStage();
+  const navigate = useNavigate();
+  const { poems, failed } = usePoems(set);
+  useDocumentTitle('字生万物');
+
+  const painting = useRef<Painting>(null);
+  // Kept across redraws, so choosing a ring does not turn the tree back.
+  const [spin] = useState<Spin>({ x: 0, y: 0, angle: 0, speed: 0 });
+  const [lens] = useState<Lens>({ on: false, x: 0, y: 0, cx: 0, cy: 0, r: 0 });
+  const { w, h, portrait, wide } = stage;
+  const first = Math.floor(index / RINGS) * RINGS;
+  // The API can grow the list while we look at it. Redraw only if these rings change.
+  const pageKey = poems
+    .slice(first, first + RINGS)
+    .map((p) => p.id)
+    .join();
+  const options = useMemo(
+    () =>
+      pageKey
+        ? treePainting(poems.slice(first, first + RINGS), index - first, { w, h, portrait, wide }, spin, lens)
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pageKey stands for the slice of poems
+    [pageKey, index, first, w, h, portrait, wide],
+  );
+
+  const poem = poems[index];
+  const step = (d: number) => poems.length && onSelect(set, (index + d + poems.length) % poems.length);
+  const open = () => poem && navigate(`/poem/${set}/${poem.id}`);
+
+  const place = treePlace(stage);
+  const reach = place.radius * 1.06;
+  const drag = useRef<{
+    a: number;
+    time: number;
+    x: number;
+    y: number;
+    speed: number;
+    moved: boolean;
+    looking: boolean;
+  } | null>(null);
+  /** The pointer relative to the centre of the tree. */
+  const point = (e: PointerEvent<HTMLElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return [e.clientX - box.x - box.width / 2, e.clientY - box.y - box.height / 2] as const;
+  };
+  const hold = useRef(0);
+  useEffect(() => () => clearTimeout(hold.current), []);
+
+  /** Look at a point given relative to the centre of the tree. */
+  const look = (x: number, y: number, touch: boolean) => {
+    lens.on = Math.hypot(x, y) < place.radius * 1.02;
+    lens.r = touch ? 72 : 84;
+    lens.x = place.cx + x;
+    lens.y = place.cy + y;
+    // Above the finger, which would otherwise cover it, and never off the screen.
+    lens.cx = Math.max(lens.r + 6, Math.min(w - lens.r - 6, lens.x));
+    // On a phone it also stays below the row of buttons at the top.
+    lens.cy = Math.max(lens.r + (touch && portrait ? 62 : 6), lens.y - (touch ? lens.r + 34 : 0));
+    painting.current?.redraw();
+  };
+  const putDown = () => {
+    clearTimeout(hold.current);
+    if (!lens.on) return;
+    lens.on = false;
+    painting.current?.redraw();
+  };
+
+  const onDown = (e: PointerEvent<HTMLElement>) => {
+    const [x, y] = point(e);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    spin.speed = 0;
+    drag.current = { a: Math.atan2(y, x), time: e.timeStamp, x, y, speed: 0, moved: false, looking: false };
+    if (e.pointerType !== 'mouse')
+      hold.current = window.setTimeout(() => {
+        if (!drag.current || drag.current.moved) return;
+        drag.current.looking = true;
+        look(x, y, true);
+      }, HOLD_MS);
+  };
+  const onMove = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    const [x, y] = point(e);
+    if (!d) return void (e.pointerType === 'mouse' && look(x, y, false));
+    if (d.looking) return look(x, y, true);
+    if (!d.moved && Math.hypot(x - d.x, y - d.y) < TAP) return;
+    putDown();
+    const a = Math.atan2(y, x);
+    const turn = Math.atan2(Math.sin(a - d.a), Math.cos(a - d.a));
+    const dt = Math.max(8, e.timeStamp - d.time) / 1000;
+    // Moving straight through the centre would otherwise whip the tree around.
+    const speed = Math.max(-5, Math.min(5, d.speed * 0.6 + (turn / dt) * 0.4));
+    spin.angle += turn;
+    drag.current = { ...d, a, speed, time: e.timeStamp, moved: true };
+    painting.current?.redraw();
+  };
+  const onUp = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    clearTimeout(hold.current);
+    if (!d) return;
+    if (d.looking) return putDown();
+    if (d.moved) {
+      // Held still before letting go: no throw.
+      if (e.timeStamp - d.time < 80) spin.speed = d.speed;
+      return painting.current?.redraw();
+    }
+    if (e.type !== 'pointerup') return;
+    const [cos, sin] = [Math.cos(-spin.angle), Math.sin(-spin.angle)];
+    const ring = ringAt(
+      poems.slice(first, first + RINGS),
+      place.radius,
+      d.x * cos - d.y * sin,
+      d.x * sin + d.y * cos,
+    );
+    if (ring < 0) return;
+    if (first + ring === index) open();
+    else onSelect(set, first + ring);
+  };
+
+  return (
+    <main className={`screen tree ${portrait ? 'portrait' : 'landscape'}`}>
+      {options && (
+        <InkCanvas options={options} label="一圈墨点是一首诗，选中的一圈有颜色" paintingRef={painting} />
+      )}
+      <div
+        className="turntable"
+        aria-hidden
+        style={{ left: place.cx - reach, top: place.cy - reach, width: reach * 2, height: reach * 2 }}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && !drag.current && putDown()}
+        onContextMenu={(e) => e.preventDefault()}
+      />
+      <h1 className="wordmark">字生万物</h1>
+      <nav className="sets" aria-label="诗集">
+        {SETS.map((s) => (
+          <button
+            key={s.set}
+            type="button"
+            aria-label={s.label}
+            aria-pressed={s.set === set}
+            onClick={() => onSelect(s.set, 0)}
+          >
+            <span>{s.name}</span>
+          </button>
+        ))}
+      </nav>
+      <div className="picker">
+        <Arrow to="prev" onClick={() => step(-1)} />
+        <div className="picked" aria-live="polite">
+          {poem && (
+            <>
+              <p className={poem.title.length > 7 ? 'name long' : 'name'}>{poem.title}</p>
+              <p className="by">{poem.author}</p>
+            </>
+          )}
+          {failed && <p className="error">诗没有取到，请再打开一次</p>}
+        </div>
+        <Arrow to="next" onClick={() => step(1)} />
+      </div>
+      <div className="actions">
+        <button type="button" className="button solid" aria-label="读诗，打开这首诗" onClick={open}>
+          读诗
+        </button>
+        <Link to="/try" className="button" aria-label="试墨，放入我自己的诗">
+          试墨
+        </Link>
+      </div>
+      <Link to="/library" className="library-link" aria-label="字库，看每个字变成什么">
+        字库
+      </Link>
+    </main>
+  );
+}
