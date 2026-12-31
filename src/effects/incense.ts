@@ -7,7 +7,7 @@ export default defineEffect({
   group: '器',
   order: 8,
   chars: '香炉',
-  phrases: ['香炉'],
+  phrases: ['香炉', '瑞脑', '金兽', '金猊', '宝鸭', '沉水', '沈水'],
   tone: 'violet',
   slot: 'obj',
   slotOrder: 16,

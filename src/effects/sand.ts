@@ -7,6 +7,7 @@ export default defineEffect({
   group: '地',
   order: 6,
   chars: '沙漠',
+  phrases: ['戈壁', '瀚海'],
   tone: 'silver',
   slot: 'ground',
   slotOrder: 5,

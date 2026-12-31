@@ -9,6 +9,7 @@ export default defineEffect({
   group: '器',
   order: 15,
   chars: '镜',
+  phrases: ['镜台', '菱花镜'],
   tone: 'gold',
   slot: 'sky',
   slotOrder: 14,

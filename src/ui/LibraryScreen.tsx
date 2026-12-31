@@ -1,16 +1,21 @@
 import { effectsIn, GROUPS } from '../effects';
+import { librarySheet } from '../engine/librarySheet';
 import { BackLink } from './controls';
 import { EffectTile } from './EffectTile';
 import { useDocumentTitle } from 'usehooks-ts';
+import { SaveButton } from './SaveButton';
+import { useStage } from './useStage';
 
 /** 字库: every effect and the characters that trigger it. */
 export function LibraryScreen() {
   useDocumentTitle('字库 · 字生万物');
+  const { wide } = useStage();
   return (
     <main className="library">
       <BackLink to="/" label="年轮，返回全部诗">
         年轮
       </BackLink>
+      <SaveButton take={librarySheet} alt="字库的图片" wide={wide} />
       <h1>字库</h1>
       {GROUPS.map((group) => (
         <section key={group} aria-label={group}>

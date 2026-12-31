@@ -5,7 +5,7 @@ export default defineEffect({
   label: '马',
   group: '生',
   order: 7,
-  chars: '马骑',
+  chars: '马骑骢骥驹骏骝嘶',
   tone: 'silver',
   slot: 'obj',
   slotOrder: 3,

@@ -7,6 +7,7 @@ export default defineEffect({
   group: '器',
   order: 4,
   chars: '桥',
+  phrases: ['鹊桥'],
   tone: 'jade',
   slot: 'obj',
   slotOrder: 6,

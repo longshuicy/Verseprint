@@ -6,7 +6,7 @@ export default defineEffect({
   group: '地',
   order: 4,
   chars: '泉瀑',
-  phrases: ['瀑布', '飞流'],
+  phrases: ['瀑布', '飞流', '飞瀑', '飞湍'],
   tone: 'blue',
   slot: 'far',
   slotOrder: 1,

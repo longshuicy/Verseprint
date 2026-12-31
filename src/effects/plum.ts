@@ -8,6 +8,7 @@ export default defineEffect({
   group: '木',
   order: 2,
   chars: '梅',
+  phrases: ['蜡梅', '腊梅', '疏影横斜', '暗香疏影', '暗香浮动'],
   tone: 'pink',
   slot: 'sky',
   slotOrder: 2,

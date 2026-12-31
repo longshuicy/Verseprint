@@ -6,7 +6,7 @@ import type { Painting, PaintingOptions, Spin } from '../engine/painting';
 import { drawTree, ringAt } from '../engine/tree';
 import type { Poem } from '../poems/types';
 import { usePoems, type PoemSet } from '../poems/usePoems';
-import { Arrow } from './controls';
+import { Arrow, SetTabs } from './controls';
 import { InkCanvas } from './InkCanvas';
 import { useStage, type Stage } from './useStage';
 
@@ -17,11 +17,6 @@ export interface Selection {
 
 /** More rings than this would be too thin to read. */
 const RINGS = 25;
-
-const SETS: { set: PoemSet; name: string; label: string }[] = [
-  { set: 'abai', name: '阿白', label: '阿白的诗' },
-  { set: 'classics', name: '名家', label: '名家的诗' },
-];
 
 /** Movement under this many px is a tap, not a turn. */
 const TAP = 7;
@@ -62,9 +57,12 @@ function treePainting(
 export function TreeScreen({
   selection: { set, index },
   onSelect,
+  onList,
 }: {
   selection: Selection;
   onSelect: (set: PoemSet, index: number) => void;
+  /** The 目录 is about to open. */
+  onList: () => void;
 }) {
   const stage = useStage();
   const navigate = useNavigate();
@@ -202,19 +200,7 @@ export function TreeScreen({
         onContextMenu={(e) => e.preventDefault()}
       />
       <h1 className="wordmark">字生万物</h1>
-      <nav className="sets" aria-label="诗集">
-        {SETS.map((s) => (
-          <button
-            key={s.set}
-            type="button"
-            aria-label={s.label}
-            aria-pressed={s.set === set}
-            onClick={() => onSelect(s.set, 0)}
-          >
-            <span>{s.name}</span>
-          </button>
-        ))}
-      </nav>
+      <SetTabs set={set} onSet={(next) => onSelect(next, 0)} />
       <div className="picker">
         <Arrow to="prev" onClick={() => step(-1)} />
         <div className="picked" aria-live="polite">
@@ -232,6 +218,9 @@ export function TreeScreen({
         <button type="button" className="button solid" aria-label="读诗，打开这首诗" onClick={open}>
           读诗
         </button>
+        <Link to="/list" className="button" aria-label="目录，直接挑一首诗" onClick={onList}>
+          目录
+        </Link>
         <Link to="/try" className="button" aria-label="试墨，放入我自己的诗">
           试墨
         </Link>

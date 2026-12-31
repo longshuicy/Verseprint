@@ -6,7 +6,7 @@ export default defineEffect({
   label: '风',
   group: '天',
   order: 8,
-  chars: '风吹拂飘',
+  chars: '风吹拂飘飙飚飏',
   tone: 'jade',
   slot: 'air',
   slotOrder: 4,

@@ -67,24 +67,29 @@ export interface Analysis {
   steady?: boolean;
 }
 
+/** Match phrases in one line. undefined: nothing matched. null: matched, but stays quiet. */
+function matchPhrases(line: string): (string | null | undefined)[] {
+  const m = new Array<string | null | undefined>(line.length).fill(undefined);
+  for (const { text, id } of PHRASES)
+    for (let i = line.indexOf(text); i >= 0; i = line.indexOf(text, i + 1)) {
+      if (m.slice(i, i + text.length).every((v) => v === undefined)) m.fill(id, i, i + text.length);
+    }
+  return m;
+}
+
 /** Decide what a poem draws. `disabled` silences effects that are wrong for this one poem. */
 export function analyze(lines: string[], title = '', disabled: readonly string[] = []): Analysis {
   const found = new Set<string>();
-  const marks = lines.map((line) => {
-    // undefined: nothing matched yet. null: matched, but stays quiet.
-    const m = new Array<string | null | undefined>(line.length).fill(undefined);
-    for (const { text, id } of PHRASES)
-      for (let i = line.indexOf(text); i >= 0; i = line.indexOf(text, i + 1)) {
-        if (m.slice(i, i + text.length).every((v) => v === undefined)) m.fill(id, i, i + text.length);
-      }
-    return m.map((v, i) => {
+  const marks = lines.map((line) =>
+    matchPhrases(line).map((v, i) => {
       const id = v === undefined ? (CHARS.get(line[i]) ?? null) : v;
       if (id === null || disabled.includes(id)) return null;
       found.add(id);
       return id;
-    });
-  });
-  for (const { text, id } of PHRASES) if (id && title.includes(text) && !disabled.includes(id)) found.add(id);
+    }),
+  );
+  // In a title only phrases count: a single character there is too often part of a name.
+  for (const id of matchPhrases(title)) if (id && !disabled.includes(id)) found.add(id);
 
   const ids = [...found].sort((a, b) => rank(a) - rank(b));
   const lead = ids[0] ?? 'none';

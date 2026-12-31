@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { usePoems, type PoemSet } from '../poems/usePoems';
 import { BackLink } from './controls';
 import { PoemStage } from './PoemStage';
@@ -12,12 +12,14 @@ export function PoemScreen({ onSelect }: { onSelect: (set: PoemSet, index: numbe
   const { poems, loading } = usePoems(set);
   const stage = useStage();
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const fromList = state?.from === 'list';
 
   const index = poems.findIndex((p) => p.id === params.id);
 
   const go = (d: number) => {
     const next = poems[(index + d + poems.length) % poems.length];
-    navigate(`/poem/${set}/${next.id}`, { replace: true });
+    navigate(`/poem/${set}/${next.id}`, { replace: true, state });
   };
 
   // The tree opens on the poem we were reading.
@@ -30,9 +32,15 @@ export function PoemScreen({ onSelect }: { onSelect: (set: PoemSet, index: numbe
 
   return (
     <PoemStage poem={poems[index]} stage={stage} onTurn={go}>
-      <BackLink to="/" label="年轮，返回全部诗">
-        年轮
-      </BackLink>
+      {fromList ? (
+        <BackLink to="/list" label="目录，返回挑诗">
+          目录
+        </BackLink>
+      ) : (
+        <BackLink to="/" label="年轮，返回全部诗">
+          年轮
+        </BackLink>
+      )}
     </PoemStage>
   );
 }

@@ -8,6 +8,7 @@ export default defineEffect({
   group: '情',
   order: 4,
   chars: '散别离',
+  phrases: ['飘零', '零落', '分手', '分携', '诀别'],
   tone: 'slate',
   slot: 'mind',
   slotOrder: 5,

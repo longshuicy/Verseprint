@@ -1,9 +1,6 @@
-import * as Dialog from '@radix-ui/react-dialog';
-import { Camera } from 'lucide-react';
 import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useDocumentTitle } from 'usehooks-ts';
 import { effectColor } from '../engine/dictionary';
-import { ARRIVE } from '../engine/burst';
 import type { Clearing, Painting } from '../engine/painting';
 import { readPoem, type Page } from '../engine/pages';
 import { poemPainting } from '../engine/poemPainting';
@@ -11,7 +8,9 @@ import { snapshot } from '../engine/snapshot';
 import type { PoemText } from '../poems/types';
 import { Arrow } from './controls';
 import { InkCanvas } from './InkCanvas';
+import { SaveButton } from './SaveButton';
 import type { Stage } from './useStage';
+import { answer, sendInk } from './wordMotion';
 
 interface Props {
   poem: PoemText;
@@ -29,40 +28,6 @@ interface Props {
 
 const NO_CLEARINGS: Clearing[] = [];
 
-const isCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** The character breaks into ink, stays away while the ink flies, then soaks back into the paper. */
-function dissolve(el: Element) {
-  for (const a of el.getAnimations()) a.cancel();
-  if (isCalm()) return void el.animate({ opacity: [1, 0.35, 1] }, 700);
-  const total = ARRIVE * 1000 + 1300;
-  const at = (ms: number) => ms / total;
-  el.animate(
-    [
-      { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' },
-      { opacity: 1, transform: 'scale(1.22)', filter: 'blur(0)', offset: at(90) },
-      { opacity: 0, transform: 'scale(1.5)', filter: 'blur(3px)', offset: at(280) },
-      { opacity: 0, transform: 'scale(1.12)', filter: 'blur(8px)', offset: at(ARRIVE * 1000 + 150) },
-      { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' },
-    ],
-    { duration: total, easing: 'ease-out' },
-  );
-}
-
-/** The picture was tapped: show which characters drew it. */
-function answer(el: Element) {
-  for (const a of el.getAnimations()) a.cancel();
-  if (isCalm()) return void el.animate({ opacity: [1, 0.35, 1] }, 700);
-  el.animate(
-    [
-      { transform: 'scale(1)', textShadow: '0 0 0 currentColor' },
-      { transform: 'scale(1.35)', textShadow: '0 0 16px currentColor', offset: 0.25 },
-      { transform: 'scale(1)', textShadow: '0 0 0 currentColor' },
-    ],
-    { duration: 1300, easing: 'ease-in-out' },
-  );
-}
-
 /**
  * 诗境: the painting with the poem's words over it. Tap a coloured character and its ink flies into the
  * picture. Tap the picture and its characters answer. A long poem opens one sentence at a time, each adding
@@ -79,7 +44,6 @@ export function PoemStage({
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const painting = useRef<Painting>(null);
-  const [shot, setShot] = useState('');
 
   const pages = useMemo(() => readPoem(poem, w, h), [poem, w, h]);
   const last = pages.length - 1;
@@ -104,21 +68,7 @@ export function PoemStage({
 
   const save = () => {
     painting.current?.settle();
-    if (canvas.current) setShot(snapshot(canvas.current, page, w));
-  };
-
-  const tapWord = (e: MouseEvent<HTMLButtonElement>, char: string, id: string) => {
-    const el = e.currentTarget;
-    const box = el.getBoundingClientRect();
-    const origin = canvas.current!.getBoundingClientRect();
-    painting.current?.touch(id, {
-      char,
-      x: box.x + box.width / 2 - origin.x,
-      y: box.y + L.fontSize / 2 - origin.y,
-      size: L.fontSize,
-      color: effectColor(id),
-    });
-    dissolve(el);
+    return snapshot(canvas.current!, page, w);
   };
 
   // A shortcut for pointers. The characters themselves are the buttons for everyone else.
@@ -161,7 +111,9 @@ export function PoemStage({
                     data-effect={id}
                     aria-label={`看“${char}”动起来`}
                     style={{ color: effectColor(id) }}
-                    onClick={(e) => tapWord(e, char, id)}
+                    onClick={(e) =>
+                      sendInk(e.currentTarget, char, id, L.fontSize, canvas.current, painting.current)
+                    }
                   >
                     {char}
                   </button>
@@ -195,9 +147,7 @@ export function PoemStage({
           </div>
         )}
       </article>
-      <button type="button" className="icon-button camera" aria-label="保存图片" onClick={save}>
-        <Camera size={24} strokeWidth={1.4} aria-hidden />
-      </button>
+      <SaveButton take={save} alt="这首诗的图片" wide={wide} />
       {children}
       {player && (
         <div className={long ? 'player long' : 'player'} style={{ left: `${playerAt * 100}%` }}>
@@ -230,15 +180,6 @@ export function PoemStage({
           />
         </div>
       )}
-      <Dialog.Root open={!!shot} onOpenChange={(open) => !open && setShot('')}>
-        <Dialog.Portal>
-          <Dialog.Content className="save" aria-describedby={undefined}>
-            <Dialog.Title>{wide ? '右键点图片，另存为' : '长按图片保存'}</Dialog.Title>
-            {shot && <img src={shot} alt="这首诗的图片" />}
-            <Dialog.Close className="button">返回</Dialog.Close>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
     </main>
   );
 }

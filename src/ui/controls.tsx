@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import type { PoemSet } from '../poems/usePoems';
 
 interface ArrowProps {
   to: 'prev' | 'next';
@@ -31,5 +32,30 @@ export function BackLink({ to, label, children }: { to: string; label: string; c
       <ChevronLeft size={26} aria-hidden />
       <span>{children}</span>
     </Link>
+  );
+}
+
+const SETS: { set: PoemSet; name: string; label: string }[] = [
+  { set: 'abai', name: '阿白', label: '阿白的诗' },
+  { set: 'classics', name: '名家', label: '名家的诗' },
+];
+
+/** 阿白 or 名家. */
+export function SetTabs({ set, onSet }: { set: PoemSet; onSet: (set: PoemSet) => void }) {
+  return (
+    <nav className="sets" aria-label="诗集">
+      {SETS.map((s) => (
+        <button
+          key={s.set}
+          type="button"
+          className="tab"
+          aria-label={s.label}
+          aria-pressed={s.set === set}
+          onClick={() => onSet(s.set)}
+        >
+          <span>{s.name}</span>
+        </button>
+      ))}
+    </nav>
   );
 }

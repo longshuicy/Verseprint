@@ -5,7 +5,7 @@ export default defineEffect({
   label: '石',
   group: '地',
   order: 5,
-  chars: '石岩',
+  chars: '石岩磐矶',
   tone: 'slate',
   slot: 'ground',
   slotOrder: 7,

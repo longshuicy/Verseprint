@@ -7,6 +7,7 @@ export default defineEffect({
   group: '情',
   order: 7,
   chars: '舞',
+  phrases: ['霓裳', '翩跹', '胡旋'],
   tone: 'pink',
   slot: 'mind',
   slotOrder: 1,

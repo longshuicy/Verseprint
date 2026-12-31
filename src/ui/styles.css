@@ -138,21 +138,21 @@ a {
   display: flex;
   gap: 4px;
 }
-.sets button {
+.tab {
   height: 48px;
   padding: 0 10px;
   color: #6b6963;
   font: 500 16px var(--sans);
   letter-spacing: 2px;
 }
-.sets span {
+.tab span {
   padding-bottom: 5px;
   border-bottom: 2px solid transparent;
 }
-.sets [aria-pressed='true'] {
+.tab[aria-pressed='true'] {
   color: var(--ink);
 }
-.sets [aria-pressed='true'] span {
+.tab[aria-pressed='true'] span {
   border-color: var(--ink);
 }
 .picker {
@@ -317,6 +317,136 @@ a {
 }
 .turntable:active {
   cursor: grabbing;
+}
+
+/* ---------- 目录 ---------- */
+.list {
+  display: flex;
+  flex-direction: column;
+  max-width: 640px;
+  margin: 0 auto;
+  padding-top: 82px;
+}
+.list header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  height: 46px;
+  margin: 0 24px 12px;
+}
+.list h1 {
+  color: var(--soft);
+  font: 500 20px/44px var(--sans);
+  letter-spacing: 4px;
+  white-space: nowrap;
+}
+.list input {
+  width: 200px;
+  min-width: 0;
+  height: 46px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px dotted #6b6963;
+  background: transparent;
+  font: 17px var(--sans);
+  appearance: none;
+}
+.facets {
+  flex: none;
+  margin: 0 0 4px 24px;
+}
+.facet {
+  display: flex;
+  height: 54px;
+}
+.facet > span {
+  flex: none;
+  width: 46px;
+  color: #6b6963;
+  font: 14px/48px var(--sans);
+}
+.facet > div {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: auto hidden;
+}
+.facet > div,
+.rows {
+  scrollbar-width: thin;
+  scrollbar-color: #c9c5ba transparent;
+}
+.facet .tab {
+  flex: none;
+  min-width: 44px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+/* The rows cut off anything drawn outside them. */
+.facet .tab:focus-visible,
+.rows a:focus-visible {
+  outline-offset: -3px;
+}
+.rows {
+  flex: 1;
+  min-height: 0;
+  padding: 0 24px 40px;
+  overflow-y: auto;
+}
+.rows a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 84px;
+  padding: 12px 0;
+  border-bottom: 1px dotted #b9b5aa;
+}
+.row-title,
+.row-more {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.row-title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 30px;
+  letter-spacing: 1px;
+}
+.row-more {
+  color: var(--soft);
+  font: 14px/24px var(--sans);
+}
+.row-line {
+  margin-left: 10px;
+  font: 16px/24px var(--serif);
+}
+.nothing {
+  margin-top: 80px;
+  color: var(--soft);
+  font: 17px var(--sans);
+  text-align: center;
+}
+/* A phone on its side: everything above the list moves up into two rows. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .list {
+    max-width: 900px;
+    padding-top: 14px;
+  }
+  .list header {
+    margin: 0 150px 6px 120px;
+  }
+  .facets {
+    display: flex;
+    gap: 16px;
+  }
+  .facet {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 /* ---------- 诗境 ---------- */
@@ -563,6 +693,16 @@ a {
 }
 .tile > div {
   position: relative;
+}
+.tile .ink {
+  inset: -20px auto auto -20px;
+}
+.tile h3,
+.tile > span {
+  position: relative;
+}
+.tile button {
+  display: inline-block;
 }
 .tile h3 {
   display: inline;

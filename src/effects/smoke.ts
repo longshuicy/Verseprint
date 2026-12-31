@@ -7,6 +7,7 @@ export default defineEffect({
   group: '天',
   order: 7,
   chars: '烟雾霭岚',
+  phrases: ['氤氲'],
   tone: 'slate',
   slot: 'air',
   slotOrder: 5,

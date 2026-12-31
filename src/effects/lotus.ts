@@ -8,7 +8,7 @@ export default defineEffect({
   label: '荷',
   group: '木',
   order: 7,
-  chars: '荷莲',
+  chars: '荷莲藕芰菱蕖',
   phrases: ['芙蓉', '芙蕖', '菡萏'],
   tone: 'pink',
   slot: 'obj',
