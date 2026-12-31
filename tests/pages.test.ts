@@ -36,6 +36,21 @@ test('no line of a long poem is lost, in its scenes or in the whole text', () =>
   }
 });
 
+test('a phrase keeps its number when it runs on into the next column', () => {
+  const text = '夕阳山外山，'.repeat(20);
+  for (const [w, h] of SCREENS) {
+    const { lines, an } = readPoem({ title: '', author: '', text }, w, h).at(-1)!;
+    const words = new Map<number, string>();
+    lines.forEach((line, i) =>
+      [...line].forEach((char, j) => {
+        const word = an.words[i][j];
+        if (word !== null) words.set(word, (words.get(word) ?? '') + char);
+      }),
+    );
+    expect([...words.values()].filter((t) => t === '夕阳')).toHaveLength(20);
+  }
+});
+
 test('one unbroken sentence is still cut into scenes that fit', () => {
   for (const part of scenesOf('山高月小水落石出，'.repeat(12))) {
     expect(part.length).toBeLessThanOrEqual(4);

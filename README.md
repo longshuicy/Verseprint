@@ -17,7 +17,7 @@ Turns a Chinese poem into a moving picture made of ink dots. The characters deci
 
 - **年轮:** each ring is a poem. Drag to turn the tree, tap a ring to choose it, and tap it again to open it. Hover, or hold a finger on it, for a magnifying glass.
 - **目录:** every poem in one list. Search 名家 by title, author or any line, or narrow it by poet and by what is in the poem, such as 月 or 舟.
-- **Read:** tap a coloured character and its ink flies into the picture. Tap the picture and its characters answer. Drag through the dots to stir them.
+- **Read:** tap a coloured word and its ink flies into the picture. Tap the picture and its words answer. Drag through the dots to stir them.
 - **Long poems:** more than 62 characters or 18 lines opens one sentence at a time, and each sentence adds to the scene. The last page shows the whole text.
 - **试墨:** paste your own poem. It stays in the browser tab and is never stored or sent.
 - **字库:** see all 60 effects and the characters that trigger them. Tap one to stir it, or save the whole chart as a PNG.

@@ -64,8 +64,8 @@ export interface PaintingOptions extends Entrance {
 }
 
 export interface Painting {
-  /** Stir one effect. With a letter, its ink first flies from the words into the picture. */
-  touch(id: string, letter?: Letter): void;
+  /** Stir one effect. With the letters of a word, their ink first flies into the picture. */
+  touch(id: string, letters?: Letter[]): void;
   /** The effect drawn at a point, if any. */
   effectAt(x: number, y: number): string | null;
   /** Show the current state now. */
@@ -292,7 +292,7 @@ export function startPainting(cv: HTMLCanvasElement, o: PaintingOptions): Painti
   );
 
   return {
-    touch(id, letter) {
+    touch(id, letters = []) {
       const guests = callIn(id);
       if (calm.matches) {
         clearTimeout(guestTimer);
@@ -304,7 +304,7 @@ export function startPainting(cv: HTMLCanvasElement, o: PaintingOptions): Painti
         }, GUEST_MS);
         return;
       }
-      burst = startBurst(id, sheet.dots, letter ?? null, Math.random, guests);
+      burst = startBurst(id, sheet.dots, letters, Math.random, guests);
       wake();
     },
     effectAt(x, y) {

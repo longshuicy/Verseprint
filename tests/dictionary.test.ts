@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { EFFECTS } from '../src/effects';
-import { analyze, parse } from '../src/engine/dictionary';
+import { analyze, parse, runsOf } from '../src/engine/dictionary';
 
 const idsOf = (text: string, title = '', disabled?: string[]) => analyze(parse(text), title, disabled).ids;
 
@@ -68,4 +68,19 @@ test('titles follow the same phrases, quiet ones too', () => {
 test('disabledEffects silences one effect', () => {
   expect(idsOf('千山鸟飞绝')).toContain('geese');
   expect(idsOf('千山鸟飞绝', '', ['geese'])).toEqual(['mountain']);
+});
+
+describe('a phrase is one word to tap', () => {
+  const wordsOf = (line: string) => {
+    const { marks, words } = analyze([line]);
+    return runsOf(line, marks[0], words[0])
+      .filter((r) => r.id)
+      .map((r) => r.text);
+  };
+  test.each([
+    ['揽镜空怜双鬓雪', ['镜', '怜', '双鬓雪']],
+    ['夕阳斜阳', ['夕阳', '斜阳']],
+    ['萋萋萋萋', ['萋萋', '萋萋']],
+    ['江水', ['江', '水']],
+  ])('%s', (line, expected) => expect(wordsOf(line)).toEqual(expected));
 });

@@ -54,16 +54,13 @@ export function EffectTile({ effect }: { effect: Effect }) {
         {isIntersecting && <InkCanvas options={options} canvasRef={canvas} paintingRef={painting} />}
       </div>
       <h3 ref={name}>
-        {[...effect.label].map((char, i) => (
-          <button
-            key={i}
-            type="button"
-            aria-label={`看“${char}”动起来`}
-            onClick={(e) => sendInk(e.currentTarget, char, id, NAME_SIZE, canvas.current, painting.current)}
-          >
-            {char}
-          </button>
-        ))}
+        <button
+          type="button"
+          aria-label={`看“${effect.label}”动起来`}
+          onClick={(e) => sendInk([e.currentTarget], id, NAME_SIZE, canvas.current, painting.current)}
+        >
+          {effect.label}
+        </button>
       </h3>
       <span>{hintOf(effect)}</span>
     </li>
