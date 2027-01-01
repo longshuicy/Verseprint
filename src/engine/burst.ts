@@ -1,4 +1,4 @@
-import { SERIF } from './fonts';
+import { SONG, type Face } from './fonts';
 import { clamp, PI, type Rng } from './math';
 import type { Dot } from './pen';
 
@@ -41,6 +41,8 @@ export interface Letter {
   y: number;
   size: number;
   color: string;
+  /** 宋体 if left out. */
+  face?: Face;
 }
 
 const smooth = (t: number) => {
@@ -67,13 +69,13 @@ export function waveAt(age: number, distance: number): number {
 }
 
 /** Points inside a character, relative to its centre. */
-function inkOf(char: string, size: number): [number, number][] {
+function inkOf({ char, size, face = SONG }: Letter): [number, number][] {
   const S = 2;
   const n = Math.ceil(size * 1.2 * S);
   const c = document.createElement('canvas');
   c.width = c.height = n;
   const x = c.getContext('2d', { willReadFrequently: true })!;
-  x.font = `700 ${size * S}px ${SERIF}`;
+  x.font = `${face.weight} ${size * S}px ${face.css}`;
   x.textAlign = 'center';
   x.textBaseline = 'middle';
   x.fillText(char, n / 2, n / 2);
@@ -96,7 +98,7 @@ export function startBurst(id: string, dots: Dot[], letters: Letter[], R: Rng, g
   if (!letters.length) return { id, age: ARRIVE, x, y, flights: [], color: '', guests };
 
   const flightsOf = (letter: Letter) =>
-    inkOf(letter.char, letter.size).map(([u, v]): Flight => {
+    inkOf(letter).map(([u, v]): Flight => {
       const from: [number, number] = [letter.x + u, letter.y + v];
       const goal = own.length ? own[Math.floor(R() * own.length)] : null;
       const to: [number, number] = goal ? [goal.x, goal.y] : from;

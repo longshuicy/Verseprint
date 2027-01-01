@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { useMediaQuery } from 'usehooks-ts';
+import type { Face } from '../engine/fonts';
 import type { Painting, PaintingOptions } from '../engine/painting';
 import { answer, sendInk } from './wordMotion';
 
@@ -22,6 +23,7 @@ export function useDemo(
   painting: RefObject<Painting | null>,
   options: PaintingOptions,
   size: number,
+  face: Face,
 ) {
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [done, setDone] = useState(learned);
@@ -37,7 +39,7 @@ export function useDemo(
         learned = true;
         const id = first.dataset.effect!;
         const parts = all.filter((el) => el.dataset.word === first.dataset.word);
-        sendInk(parts, id, size, canvas.current, painting.current, true);
+        sendInk(parts, id, size, face, canvas.current, painting.current, true);
         timers.push(
           window.setTimeout(() => {
             stop();
@@ -53,7 +55,7 @@ export function useDemo(
     };
     for (const e of ['pointerdown', 'keydown'] as const) window.addEventListener(e, stop, true);
     return stop;
-  }, [words, canvas, painting, options, size, calm]);
+  }, [words, canvas, painting, options, size, face, calm]);
 
   return {
     hint: calm && !done,

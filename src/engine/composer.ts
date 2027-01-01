@@ -108,7 +108,7 @@ export function scene(g: Pen, W: number, H: number, an: Analysis, words: Box): v
     });
   }
 
-  if (has('cloud') || has('hair')) air = air.filter((id) => id !== 'smoke');
+  if (has('cloud')) air = air.filter((id) => id !== 'smoke');
   if (has('star')) put('star', port ? SKY : { x: W * 0.03, y: H * 0.03, w: W * 0.94, h: H * 0.5 });
   if (air[0] === 'snow') {
     put('snow', FULL);
@@ -117,6 +117,20 @@ export function scene(g: Pen, W: number, H: number, an: Analysis, words: Box): v
 
   if (far && !hero && port) FAR = { x: 0, y: top, w: W, h: wordsTop - top + 10 };
   if (hero === 'moon' || hero === 'sun') {
+    if (hero === 'sun' && has('rosy')) {
+      // Clouds above the horizon, thinning out towards the sun, which stays whole.
+      put('rosy', { ...SKY, h: SKY.h * 0.8 });
+      g.cut((q) => {
+        const cx = SKY.x + SKY.w / 2;
+        const cy = SKY.y + SKY.h * 0.58;
+        const r = Math.min(SKY.w, SKY.h) * 0.3;
+        const fade = q.createRadialGradient(cx, cy, r * 1.02, cx, cy, r * 1.3);
+        fade.addColorStop(0, '#000');
+        fade.addColorStop(1, 'rgba(0,0,0,0)');
+        q.fillStyle = fade;
+        q.fillRect(cx - r * 1.3, cy - r * 1.3, r * 2.6, r * 2.6);
+      });
+    }
     put(hero, SKY);
     put(far, FAR);
   } else {
@@ -153,7 +167,7 @@ export function scene(g: Pen, W: number, H: number, an: Analysis, words: Box): v
     if (!hero && !far && !count) put(mind, SKY);
     else if (!object) put(mind, OBJECT);
     else if (!wing) put(mind, WING);
-  } else if (mind && count < 2 && !has('hair')) put(mind, count ? OBJECT : SKY);
+  } else if (mind && count < 2) put(mind, count ? OBJECT : SKY);
 
   g.sheet.tag = DUST;
   if (an.steady) g.reseed(hash(DUST));
@@ -170,71 +184,8 @@ export function scene(g: Pen, W: number, H: number, an: Analysis, words: Box): v
       );
     }
   }
-  if (!count && !has('hair')) {
+  if (!count) {
     put('none', SKY);
     draw('water', GROUND);
-  }
-}
-
-const PALE = '#8E8B84';
-
-/** White hair falling straight down from the end of a middle line. */
-export function fallingHair(g: Pen, o: { n: number; x: number; w: number; y: number; ty: number }): void {
-  g.sheet.tag = 'hair';
-  for (let i = 0; i < o.n; i++) {
-    const q = i / (o.n - 1) - 0.5;
-    const x0 = o.x + q * o.w;
-    const X = o.x + q * o.w * 5 - 30;
-    const Y = o.ty + (g.R() - 0.5) * 50;
-    g.path(
-      (t) => {
-        const e = t * t * (3 - 2 * t);
-        return [x0 + (X - x0) * e + Math.sin(t * 6 + q * 3) * 12 * t, o.y + (Y - o.y) * t];
-      },
-      ((Y - o.y) * 0.7) | 0,
-      { r: 0.68, a: 0.9, c: i % 3 ? PALE : g.P.ink, fade: 0.5 },
-    );
-  }
-}
-
-export interface StrandOptions {
-  n: number;
-  /** Where the strands leave the words. */
-  x: number;
-  y: number;
-  h: number;
-  /** How far they swing out before falling. */
-  out: number;
-  /** Where they land: centre, spread and height. */
-  tx: number;
-  tw: number;
-  ty: number;
-}
-
-/** White hair sweeping out sideways from the last line. */
-export function sweepingHair(g: Pen, o: StrandOptions): void {
-  g.sheet.tag = 'hair';
-  for (let i = 0; i < o.n; i++) {
-    const q = i / (o.n - 1);
-    const y0 = o.y + q * o.h;
-    const X = o.tx + (-(1 - q) * o.tw) / 2 + (q * o.tw) / 2 + (g.R() - 0.5) * 10;
-    const Y = o.ty + (g.R() - 0.5) * 40;
-    const x1 = o.x - o.out * (1.1 - q * 0.5);
-    const y2 = Y - (Y - y0) * 0.55;
-    g.path(
-      (t) => {
-        const u = 1 - t;
-        const b0 = u * u * u;
-        const b1 = 3 * u * u * t;
-        const b2 = 3 * u * t * t;
-        const b3 = t * t * t;
-        return [
-          b0 * o.x + b1 * x1 + b2 * (X - o.out * 0.25) + b3 * X + Math.sin(t * 9 + q * 3) * 3 * t,
-          b0 * y0 + b1 * (y0 - o.out * 0.12) + b2 * y2 + b3 * Y,
-        ];
-      },
-      ((Y - y0 + o.out) * 0.62) | 0,
-      { r: 0.68, a: 0.9, c: i % 3 ? PALE : g.P.ink, fade: 0.5 },
-    );
   }
 }

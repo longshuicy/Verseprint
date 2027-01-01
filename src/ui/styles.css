@@ -9,6 +9,10 @@
   /* Serif belongs to the poem. Everything the app says is small sans-serif. */
   --serif: 'Noto Serif SC Variable', 'Noto Serif SC', 'Songti SC', STSong, serif;
   --sans: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  /* The typeface chosen under 字体. useFace.ts sets these three. */
+  --poem: var(--serif);
+  --poem-weight: 700;
+  --name-scale: 1;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--serif);
@@ -98,6 +102,16 @@ a {
   width: 56px;
   height: 56px;
 }
+.text-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 48px;
+  color: var(--ink);
+  font: 500 16px var(--sans);
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
 .back {
   position: absolute;
   z-index: 1;
@@ -166,15 +180,16 @@ a {
   text-align: center;
 }
 .name {
-  font-size: 28px;
-  font-weight: 700;
+  font-family: var(--poem);
+  font-size: calc(28px * var(--name-scale));
+  font-weight: var(--poem-weight);
   line-height: 38px;
   letter-spacing: 3px;
 }
 .name.long {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 20px;
+  font-size: calc(20px * var(--name-scale));
   line-height: 28px;
   letter-spacing: 1px;
   -webkit-box-orient: vertical;
@@ -186,15 +201,13 @@ a {
   font: 15px/24px var(--sans);
   letter-spacing: 2px;
 }
-.library-link {
+/* 字库, 字体 and the sound, always together and in this order. Icons only, which sets them apart from 阿白
+ * and 名家: those choose what the tree shows. */
+.tools {
   position: absolute;
   display: flex;
   align-items: center;
-  height: 48px;
-  padding: 0 14px;
   color: var(--soft);
-  font: 500 15px var(--sans);
-  letter-spacing: 3px;
 }
 .portrait .picker {
   top: 66.6%;
@@ -202,28 +215,27 @@ a {
   width: min(358px, 100% - 24px);
   transform: translateX(-50%);
 }
+/* Both rows at the foot are measured from the bottom, so they keep their distance when the browser's own
+ * bars make the page shorter. */
+.portrait {
+  --foot: max(env(safe-area-inset-bottom), clamp(4px, 11.1% - 70px, 80px));
+}
 .portrait .actions {
   position: absolute;
-  top: 83.4%;
+  bottom: calc(var(--foot) + 64px);
   left: 50%;
   width: min(342px, 100% - 40px);
   transform: translateX(-50%);
 }
-.portrait .library-link {
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+.portrait .tools {
+  /* The last icon ends where the row of buttons ends. An icon has 16px of room around it. */
+  right: calc(max(20px, 50% - 171px) - 16px);
+  bottom: var(--foot);
 }
 /* Short phones: there is no room under the buttons. */
 @media (orientation: portrait) and (max-height: 659px) {
   .portrait .picker {
     top: 63%;
-  }
-  .portrait .actions {
-    top: 78%;
-  }
-  .portrait .library-link {
-    bottom: 2px;
   }
 }
 .landscape .wordmark {
@@ -231,9 +243,17 @@ a {
   top: 30px;
   font-size: 18px;
 }
-.landscape .sets {
+.landscape .tools {
   right: 28px;
-  top: 20px;
+  top: 16px;
+}
+/* Above the poem they choose, away from the tools. */
+.landscape .sets {
+  top: 19%;
+  right: auto;
+  left: 83%;
+  width: max-content;
+  transform: translateX(-50%);
 }
 .landscape .picker {
   top: 48%;
@@ -253,10 +273,6 @@ a {
   flex: none;
   height: 56px;
 }
-.landscape .library-link {
-  bottom: 24px;
-  left: 26px;
-}
 @media (min-height: 601px) {
   .landscape .picker {
     width: 220px;
@@ -271,14 +287,13 @@ a {
     text-align: start;
   }
   .landscape .name {
-    font-weight: 500;
     letter-spacing: 6px;
     writing-mode: vertical-rl;
   }
   .landscape .name.long {
     display: block;
     overflow: visible;
-    font-size: 22px;
+    font-size: calc(22px * var(--name-scale));
     letter-spacing: 3px;
   }
   .landscape .by {
@@ -287,8 +302,16 @@ a {
   }
 }
 @media (max-height: 600px) {
+  .landscape .sets {
+    top: 17%;
+  }
+  .landscape .name {
+    font-size: calc(20px * var(--name-scale));
+    line-height: 30px;
+    letter-spacing: 1px;
+  }
   .landscape .picker {
-    top: 42%;
+    top: 48%;
   }
   .landscape .actions {
     top: auto;
@@ -458,7 +481,8 @@ a {
   position: absolute;
   display: flex;
   flex-direction: row-reverse;
-  font-weight: 700;
+  font-family: var(--poem);
+  font-weight: var(--poem-weight);
   line-height: 1;
   white-space: nowrap;
 }
@@ -488,9 +512,8 @@ a {
 .colophon {
   position: absolute;
   color: var(--soft);
-  font-weight: 500;
+  font-family: var(--poem);
   line-height: 1.5;
-  letter-spacing: 0.22em;
   white-space: nowrap;
   writing-mode: vertical-rl;
   transform: translateX(-50%);
@@ -513,7 +536,6 @@ a {
   top: 10px;
 }
 .sound {
-  position: absolute;
   color: var(--soft);
 }
 .sound[aria-pressed='true'] {
@@ -521,20 +543,15 @@ a {
 }
 .poem .sound,
 .library .sound {
+  position: absolute;
   right: 66px;
   top: 10px;
 }
-.tree .sound {
-  right: 8px;
-  bottom: 8px;
-}
-/* On the short side of a phone the buttons fill the right corner. */
-@media (orientation: landscape) and (max-height: 600px) {
-  .tree .sound {
-    right: auto;
-    left: 104px;
-    bottom: 20px;
-  }
+.poem .face-button {
+  position: absolute;
+  right: 122px;
+  top: 10px;
+  color: var(--soft);
 }
 .player {
   position: absolute;
@@ -570,7 +587,12 @@ a {
   .words button {
     transition: transform 0.3s ease-out;
   }
-  .scene p {
+  /* 展卷 brought the words; the title and the seal follow. */
+  .settled .colophon,
+  .settled .seal {
+    animation: appear 0.9s ease-out backwards;
+  }
+  .poem:not(.settled) .scene p {
     animation: soak 0.9s ease-out backwards;
   }
   /* The whole text has too many columns to wait for, so it appears at once and sharp. */
@@ -613,6 +635,106 @@ a {
 .save .button {
   flex: none;
   width: 240px;
+}
+
+/* ---------- 展卷 ---------- */
+.skip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+/* The whole screen is the button, so there is no place to point out. */
+.skip:focus-visible {
+  outline: none;
+}
+
+/* ---------- 字体 ---------- */
+.faces-overlay {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+}
+.faces {
+  position: fixed;
+  z-index: 11;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 100dvh;
+  padding: 10px 24px max(22px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-top: 2px dotted var(--line);
+  background: var(--bg);
+}
+.faces header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.faces h2 {
+  color: var(--soft);
+  font: 500 16px/48px var(--sans);
+  letter-spacing: 3px;
+}
+.faces label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 60px;
+  border-top: 1px dotted var(--line);
+  cursor: pointer;
+}
+.faces input {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  outline: none;
+  appearance: none;
+}
+.faces input:checked {
+  background: var(--ink);
+}
+.faces label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.face-sample {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 44px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+.face-name {
+  flex: none;
+  color: var(--soft);
+  font: 15px var(--sans);
+  letter-spacing: 2px;
+}
+/* A phone on its side: beside the poem, not over it. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .faces:not(.panel) {
+    right: auto;
+    width: 360px;
+    border-right: 2px dotted var(--line);
+  }
+}
+/* The panel opens over the title, which would otherwise show below it. */
+body:has(.faces.panel) .tree .sets,
+body:has(.faces.panel) .tree .picker {
+  visibility: hidden;
+}
+.faces.panel {
+  top: 84px;
+  right: 40px;
+  bottom: auto;
+  left: auto;
+  width: 360px;
+  padding: 0 20px 6px;
+  border-bottom: 2px dotted var(--line);
 }
 
 /* ---------- 试墨 ---------- */

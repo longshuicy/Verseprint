@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { useDocumentTitle } from 'usehooks-ts';
 import { catalogue, firstLine, type Filter } from '../poems/catalogue';
+import { signature } from '../poems/types';
 import { usePoems, type PoemSet } from '../poems/usePoems';
 import { BackLink, SetTabs } from './controls';
 
@@ -14,11 +15,11 @@ interface Props {
   scroll: RefObject<number>;
 }
 
-/** 目录: every poem in one list, narrowed by poet and by what is in the poem. 名家 can also be searched. */
+/** 目录: every poem in one list, narrowed by form, by poet and by what is in the poem. 名家 can also be searched. */
 export function ListScreen({ set, onSet, filter, onFilter, scroll }: Props) {
   useDocumentTitle('目录 · 字生万物');
   const { poems: all, loading, failed } = usePoems(set);
-  const { poems, poets, scenes } = useMemo(() => catalogue(all, filter), [all, filter]);
+  const { poems, forms, poets, scenes } = useMemo(() => catalogue(all, filter), [all, filter]);
 
   const list = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -63,8 +64,15 @@ export function ListScreen({ set, onSet, filter, onFilter, scroll }: Props) {
           />
         )}
       </header>
-      {(poets.length > 0 || scenes.length > 0) && (
+      {(forms.length > 0 || poets.length > 0 || scenes.length > 0) && (
         <div className="facets">
+          <Facet
+            name="体裁"
+            label="按体裁找"
+            options={forms}
+            value={filter.form}
+            onPick={(form) => narrow({ form })}
+          />
           <Facet
             name="诗人"
             label="按诗人找"
@@ -88,7 +96,7 @@ export function ListScreen({ set, onSet, filter, onFilter, scroll }: Props) {
               <Link to={`/poem/${set}/${p.id}`} state={{ from: 'list' }}>
                 <span className="row-title">{p.title}</span>
                 <span className="row-more">
-                  <span>{p.author}</span>
+                  <span>{signature({ ...p, title: '' })}</span>
                   <span className="row-line">{firstLine(p)}</span>
                 </span>
               </Link>

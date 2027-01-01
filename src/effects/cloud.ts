@@ -8,6 +8,7 @@ export default defineEffect({
   group: '天',
   order: 5,
   chars: '云',
+  phrases: ['朝云'],
   tone: 'slate',
   slot: 'sky',
   slotOrder: 11,

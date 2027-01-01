@@ -1,17 +1,20 @@
 import { findEffect } from '../effects';
 import { analyze, parse } from '../engine/dictionary';
+import { FORMS } from './form';
 import type { Poem } from './types';
 
 /** What the 目录 is narrowed to. Empty strings narrow nothing. */
 export interface Filter {
   /** Part of a title, an author or a line. */
   query: string;
+  /** 体裁, such as 七绝. */
+  form: string;
   poet: string;
   /** The name of an effect the poem draws, such as 月. */
   scene: string;
 }
 
-export const NO_FILTER: Filter = { query: '', poet: '', scene: '' };
+export const NO_FILTER: Filter = { query: '', form: '', poet: '', scene: '' };
 
 /** Poets with fewer poems than this share one name, so the row of poets stays short. */
 const OWN_NAME = 3;
@@ -52,6 +55,7 @@ export interface Catalogue {
    * Choices found in the poems themselves, most poems first. Each leads to at least one poem, or is the
    * current choice. Empty when every poem has the same one, because then there is nothing to choose.
    */
+  forms: string[];
   poets: string[];
   scenes: string[];
 }
@@ -62,6 +66,8 @@ export function catalogue(all: readonly Poem[], filter: Filter): Catalogue {
   const scenesOf = (p: Poem) => [...read(p).scenes];
 
   const query = filter.query.trim();
+  const formOf = (p: Poem) => p.form ?? '';
+  const byForm = (p: Poem) => !filter.form || p.form === filter.form;
   const byPoet = (p: Poem) => !filter.poet || poetOf(p) === filter.poet;
   const byScene = (p: Poem) => !filter.scene || read(p).scenes.has(filter.scene);
   const found = all.filter((p) => !query || [p.title, p.author, p.text].some((s) => s.includes(query)));
@@ -72,12 +78,16 @@ export function catalogue(all: readonly Poem[], filter: Filter): Catalogue {
     const left = new Set(usable).add(current);
     return names.length > 1 ? names.filter((n) => left.has(n)) : [];
   };
-  const poets = offer(all.map(poetOf), found.filter(byScene).map(poetOf), filter.poet);
+  const among = (...tests: ((p: Poem) => boolean)[]) => found.filter((p) => tests.every((t) => t(p)));
+  const forms = offer(all.map(formOf), among(byPoet, byScene).map(formOf), filter.form);
+  const poets = offer(all.map(poetOf), among(byForm, byScene).map(poetOf), filter.poet);
 
   return {
-    poems: found.filter((p) => byPoet(p) && byScene(p)),
+    poems: among(byForm, byPoet, byScene),
+    // These have an order of their own.
+    forms: FORMS.filter((f) => forms.includes(f)),
     // 其他 is not a poet, so it goes last however many poems it has.
     poets: [...poets.filter((p) => p !== OTHERS), ...poets.filter((p) => p === OTHERS)],
-    scenes: offer(all.flatMap(scenesOf), found.filter(byPoet).flatMap(scenesOf), filter.scene),
+    scenes: offer(all.flatMap(scenesOf), among(byForm, byPoet).flatMap(scenesOf), filter.scene),
   };
 }

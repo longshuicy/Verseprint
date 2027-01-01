@@ -7,7 +7,7 @@ export default defineEffect({
   group: '天',
   order: 9,
   chars: '雨霖',
-  phrases: ['潇潇', '梅雨'],
+  phrases: ['潇潇', '梅雨', '朝雨'],
   tone: 'slate',
   slot: 'air',
   slotOrder: 2,

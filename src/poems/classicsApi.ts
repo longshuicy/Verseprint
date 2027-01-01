@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { hash } from '../engine/math';
 import { getJson } from './files';
+import { formOf } from './form';
 import { sealOf } from './seal';
 import type { Poem } from './types';
 
@@ -19,7 +20,14 @@ const SONG = '宋词/宋词三百首.json';
 /** The longest 宋词三百首 has 239. Beyond that the whole text would be too small to read on one screen. */
 const MAX_CHARS = 240;
 
-const Tang = z.array(z.object({ title: z.string(), author: z.string(), paragraphs: z.array(z.string()) }));
+const Tang = z.array(
+  z.object({
+    title: z.string(),
+    author: z.string(),
+    paragraphs: z.array(z.string()),
+    tags: z.array(z.string()).optional(),
+  }),
+);
 const Song = z.array(z.object({ rhythmic: z.string(), author: z.string(), paragraphs: z.array(z.string()) }));
 
 async function fromMirrors<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
@@ -67,8 +75,14 @@ export async function fetchClassics(have: readonly Poem[], signal?: AbortSignal)
         title: simplify(p.title),
         author: simplify(p.author),
         text: simplify(p.paragraphs.join('')),
+        form: formOf(p.paragraphs.join(''), p.tags),
       })),
-      ...song.map((p) => ({ title: p.rhythmic, author: p.author, text: p.paragraphs.join('') })),
+      ...song.map((p) => ({
+        title: p.rhythmic,
+        author: p.author,
+        text: p.paragraphs.join(''),
+        form: '词' as const,
+      })),
     ],
     have,
   );

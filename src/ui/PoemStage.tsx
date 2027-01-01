@@ -10,16 +10,19 @@ import {
 import { useDocumentTitle } from 'usehooks-ts';
 import { sound } from '../audio/player';
 import { effectColor, runsOf } from '../engine/dictionary';
+import { faceSize, titleType } from '../engine/fonts';
 import type { Clearing, Painting } from '../engine/painting';
 import { readPoem, type Page } from '../engine/pages';
 import { poemPainting } from '../engine/poemPainting';
 import { snapshot } from '../engine/snapshot';
-import type { PoemText } from '../poems/types';
+import { signature, type PoemText } from '../poems/types';
 import { Arrow } from './controls';
+import { FaceButton } from './FaceButton';
 import { InkCanvas } from './InkCanvas';
 import { SaveButton } from './SaveButton';
 import { SoundButton } from './SoundButton';
 import { useDemo } from './useDemo';
+import { useFace } from './useFace';
 import type { Stage } from './useStage';
 import { answer, sendInk } from './wordMotion';
 
@@ -34,6 +37,8 @@ interface Props {
   whole?: boolean;
   /** Middle of the player, as a share of the width. */
   playerAt?: number;
+  /** 展卷 has just put the words in place, so they must not appear a second time. */
+  landed?: boolean;
   children?: ReactNode;
 }
 
@@ -58,6 +63,7 @@ export function PoemStage({
   onTurn,
   whole = false,
   playerAt = 0.5,
+  landed = false,
   children,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -74,6 +80,12 @@ export function PoemStage({
   const page = pages[step];
   const before: Page | undefined = here.from === undefined ? undefined : pages[here.from];
   const { lines, an, L } = page;
+  const face = useFace();
+  const size = faceSize(face, L);
+  // Each face keeps its characters centred on the places the layout gives them.
+  const inset = (size - L.fontSize) / 2;
+  const title = titleType(face, L.title.fontSize);
+  const settled = landed && !place;
   const goTo = (next: number) => setPlace({ poem, step: next, from: step });
   const go = (d: number) => (pages[step + d] ? goTo(step + d) : onTurn?.(d));
 
@@ -89,7 +101,7 @@ export function PoemStage({
   useEffect(() => sound.scene(heard.split(',')), [heard]);
   useEffect(() => () => sound.scene([]), []);
 
-  const { hint, learn } = useDemo(words, canvas, painting, options, L.fontSize);
+  const { hint, learn } = useDemo(words, canvas, painting, options, size, face);
 
   const [over, setOver] = useState<Lit | null>(null);
   // Word numbers mean nothing on another page.
@@ -101,7 +113,7 @@ export function PoemStage({
 
   const save = () => {
     painting.current?.settle();
-    return snapshot(canvas.current!, page, w);
+    return snapshot(canvas.current!, page, w, face);
   };
 
   // A shortcut for pointers. The words themselves are the buttons for everyone else.
@@ -128,7 +140,7 @@ export function PoemStage({
   const stir = (e: PointerEvent<HTMLElement>) => {
     const [x, y] = trail.current;
     trail.current = [e.clientX, e.clientY];
-    if (e.buttons && !(e.target as Element).closest('button, a, .desk, .save'))
+    if (e.buttons && !(e.target as Element).closest('button, a, .desk, .save, .faces'))
       sound.stir(Math.hypot(e.clientX - x, e.clientY - y));
   };
   const tapPicture = (e: MouseEvent<HTMLElement>) => {
@@ -153,12 +165,12 @@ export function PoemStage({
     learn();
     const { word } = e.currentTarget.dataset;
     const parts = e.currentTarget.closest('.words')!.querySelectorAll(`[data-word="${word}"]`);
-    sendInk([...parts], id, L.fontSize, canvas.current, painting.current);
+    sendInk([...parts], id, size, face, canvas.current, painting.current);
   };
 
   return (
     <main
-      className={lit ? 'screen poem pointing' : 'screen poem'}
+      className={`screen poem${lit ? ' pointing' : ''}${settled ? ' settled' : ''}`}
       onPointerDown={(e) => (pressed.current = trail.current = [e.clientX, e.clientY])}
       onPointerMove={(e) => {
         stir(e);
@@ -174,10 +186,10 @@ export function PoemStage({
           ref={words}
           className={!long ? 'words' : step < last ? 'words scene' : 'words full'}
           aria-live={long ? 'polite' : undefined}
-          style={{ right: w - L.right, top: L.top, gap: L.pitch - L.fontSize, fontSize: L.fontSize }}
+          style={{ right: w - L.right - inset, top: L.top - inset, gap: L.pitch - size, fontSize: size }}
         >
           {lines.map((line, i) => (
-            <p key={i} style={{ letterSpacing: L.adv - L.fontSize, animationDelay: `${i * 0.16}s` }}>
+            <p key={i} style={{ letterSpacing: L.adv - size, animationDelay: `${i * 0.16}s` }}>
               {runsOf(line, an.marks[i], an.words[i]).map(({ text, id, word }, j) =>
                 id ? (
                   <button
@@ -199,9 +211,17 @@ export function PoemStage({
             </p>
           ))}
         </div>
-        <p className="colophon" style={{ left: L.title.x, top: L.title.top, fontSize: L.title.fontSize }}>
-          {poem.title}
-          {poem.author && <span>　{poem.author}</span>}
+        <p
+          className="colophon"
+          style={{
+            left: L.title.x,
+            top: L.title.top,
+            fontSize: title.size,
+            fontWeight: title.weight,
+            letterSpacing: title.adv - title.size,
+          }}
+        >
+          {signature(poem)}
         </p>
         {poem.seal && (
           <div
@@ -229,6 +249,7 @@ export function PoemStage({
       )}
       <SaveButton take={save} alt="这首诗的图片" wide={wide} />
       <SoundButton />
+      <FaceButton sample={lines[0]?.slice(0, 7) ?? ''} wide={wide} />
       {children}
       {player && (
         <div className={long ? 'player long' : 'player'} style={{ left: `${playerAt * 100}%` }}>

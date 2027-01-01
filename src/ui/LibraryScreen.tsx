@@ -30,7 +30,7 @@ export function LibraryScreen() {
         </section>
       ))}
       <p className="library-note">
-        词先于字。「鬓雪」化作银丝，不落雪；「花甲」「三月」「司马」不动，因为说的不是花、月、马。
+        词先于字。「鬓雪」「花甲」「三月」「司马」不动，因为说的不是雪、花、月、马。
       </p>
       <p className="library-credit">
         名家诗词来自 <a href="https://github.com/chinese-poetry/chinese-poetry">chinese-poetry</a> ·{' '}

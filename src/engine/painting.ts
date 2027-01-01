@@ -40,8 +40,6 @@ export interface PaintingOptions extends Entrance {
   w: number;
   h: number;
   paint(g: Pen, w: number, h: number): void;
-  /** Drawn after the clearings, so it may cross the words. */
-  over?(g: Pen, w: number, h: number): void;
   clear?: Clearing[];
   accent?: string;
   seed?: number;
@@ -170,7 +168,6 @@ export function startPainting(cv: HTMLCanvasElement, o: PaintingOptions): Painti
       soften(x);
       x.restore();
     }
-    o.over?.(g, W, H);
     type = c;
   }
 

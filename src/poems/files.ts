@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { sealOf } from './seal';
+import { formOf } from './form';
 import { PoemFile, type Poem, type PoemRecord } from './types';
 
 export async function getJson<T>(url: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
@@ -10,11 +11,13 @@ export async function getJson<T>(url: string, schema: z.ZodType<T>, signal?: Abo
 }
 
 function toPoem(r: PoemRecord, seal?: string): Poem {
+  const text = r.lines.join('');
   return {
     id: r.id,
     title: r.title,
     author: r.author,
-    text: r.lines.join(''),
+    text,
+    form: r.form ?? formOf(text),
     seal: seal ?? sealOf(r.author),
     disabledEffects: r.disabledEffects,
   };
