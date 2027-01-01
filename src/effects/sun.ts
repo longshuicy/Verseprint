@@ -7,7 +7,7 @@ export default defineEffect({
   label: '日',
   group: '天',
   order: 2,
-  chars: '日阳晖曦旭',
+  chars: '日朝阳晖曦旭',
   phrases: [
     '夕阳',
     '斜阳',

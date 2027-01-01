@@ -1,16 +1,23 @@
+import { LayoutGrid } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useDocumentTitle } from 'usehooks-ts';
+import { useDocumentTitle, useMediaQuery } from 'usehooks-ts';
 import { sound } from '../audio/player';
+import { parse } from '../engine/dictionary';
+import { loadFace } from '../engine/fonts';
 import type { Lens } from '../engine/lens';
 import type { Painting, PaintingOptions, Spin } from '../engine/painting';
 import { drawTree, ringAt } from '../engine/tree';
-import type { Poem } from '../poems/types';
+import { signature, type Poem } from '../poems/types';
 import { usePoems, type PoemSet } from '../poems/usePoems';
 import { Arrow, SetTabs } from './controls';
+import { FaceButton } from './FaceButton';
 import { InkCanvas } from './InkCanvas';
 import { SoundButton } from './SoundButton';
+import { Unroll } from './Unroll';
+import { useFace } from './useFace';
 import { useStage, type Stage } from './useStage';
+import { useSway } from './useSway';
 
 export interface Selection {
   set: PoemSet;
@@ -56,7 +63,7 @@ function treePainting(
   };
 }
 
-/** 年轮: one ring per poem. Drag to turn, tap a ring to choose it, tap it again to open it. A mouse over the
+/** 年轮: one ring per poem. Drag to turn, tap a ring to open its poem. A mouse over the
  * tree, or a finger held on it, is a magnifying glass. */
 export function TreeScreen({
   selection: { set, index },
@@ -84,24 +91,35 @@ export function TreeScreen({
     .slice(first, first + RINGS)
     .map((p) => p.id)
     .join();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- pageKey stands for the slice of poems
+  const rings = useMemo(() => poems.slice(first, first + RINGS), [pageKey]);
   const options = useMemo(
-    () =>
-      pageKey
-        ? treePainting(poems.slice(first, first + RINGS), index - first, { w, h, portrait, wide }, spin, lens)
-        : null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- pageKey stands for the slice of poems
-    [pageKey, index, first, w, h, portrait, wide],
+    () => (pageKey ? treePainting(rings, index - first, { w, h, portrait, wide }, spin, lens) : null),
+    [rings, pageKey, index, first, spin, lens, w, h, portrait, wide],
   );
+
+  /** The poem that 展卷 is opening, and how far the tree was turned. */
+  const [opening, setOpening] = useState<{ index: number; angle: number } | null>(null);
+  const place = treePlace(stage);
+  const { hint, takeHold, pickUp } = useSway(spin, lens, place, painting, !!options && opening === null);
+  const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const hovers = useMediaQuery('(hover: hover)');
 
   const poem = poems[index];
   const step = (d: number) => poems.length && onSelect(set, (index + d + poems.length) % poems.length);
-  const open = () => {
-    if (!poem) return;
+  const face = useFace();
+  // Ready before the words have to fly.
+  useEffect(() => void loadFace(face, poem ? poem.title + poem.text : '').catch(() => {}), [face, poem]);
+
+  const read = (i: number, landed: boolean) =>
+    navigate(`/poem/${set}/${poems[i].id}`, { state: landed ? { landed } : undefined });
+  const open = (i: number) => {
+    if (!poems[i]) return;
     sound.bell();
-    navigate(`/poem/${set}/${poem.id}`);
+    if (calm) read(i, false);
+    else setOpening({ index: i, angle: spin.angle });
   };
 
-  const place = treePlace(stage);
   const reach = place.radius * 1.06;
   const drag = useRef<{
     a: number;
@@ -122,6 +140,7 @@ export function TreeScreen({
 
   /** Look at a point given relative to the centre of the tree. */
   const look = (x: number, y: number, touch: boolean) => {
+    pickUp();
     lens.on = Math.hypot(x, y) < place.radius * 1.02;
     lens.r = touch ? 72 : 84;
     lens.x = place.cx + x;
@@ -142,6 +161,7 @@ export function TreeScreen({
   const onDown = (e: PointerEvent<HTMLElement>) => {
     const [x, y] = point(e);
     e.currentTarget.setPointerCapture(e.pointerId);
+    takeHold();
     spin.speed = 0;
     drag.current = { a: Math.atan2(y, x), time: e.timeStamp, x, y, speed: 0, moved: false, looking: false };
     if (e.pointerType !== 'mouse')
@@ -181,19 +201,23 @@ export function TreeScreen({
     }
     if (e.type !== 'pointerup') return;
     const [cos, sin] = [Math.cos(-spin.angle), Math.sin(-spin.angle)];
-    const ring = ringAt(
-      poems.slice(first, first + RINGS),
-      place.radius,
-      d.x * cos - d.y * sin,
-      d.x * sin + d.y * cos,
-    );
+    const ring = ringAt(rings, place.radius, d.x * cos - d.y * sin, d.x * sin + d.y * cos);
     if (ring < 0) return;
-    if (first + ring === index) open();
-    else {
-      sound.note(poems[first + ring].id);
-      onSelect(set, first + ring);
-    }
+    open(first + ring);
   };
+
+  if (opening)
+    return (
+      <Unroll
+        w={w}
+        h={h}
+        {...place}
+        poems={rings}
+        selected={opening.index - first}
+        angle={opening.angle}
+        onDone={() => read(opening.index, true)}
+      />
+    );
 
   return (
     <main className={`screen tree ${portrait ? 'portrait' : 'landscape'}`}>
@@ -211,6 +235,14 @@ export function TreeScreen({
         onPointerLeave={(e) => e.pointerType === 'mouse' && !drag.current && putDown()}
         onContextMenu={(e) => e.preventDefault()}
       />
+      {hint && (
+        <p
+          className="hint"
+          style={{ left: place.cx, top: Math.min(h - 32, place.cy + reach + 4), bottom: 'auto' }}
+        >
+          {hovers ? '指着年轮，细看诗句' : '按住年轮，细看诗句'}
+        </p>
+      )}
       <h1 className="wordmark">字生万物</h1>
       <SetTabs set={set} onSet={(next) => onSelect(next, 0)} />
       <div className="picker">
@@ -219,7 +251,7 @@ export function TreeScreen({
           {poem && (
             <>
               <p className={poem.title.length > 7 ? 'name long' : 'name'}>{poem.title}</p>
-              <p className="by">{poem.author}</p>
+              <p className="by">{signature({ ...poem, title: '' })}</p>
             </>
           )}
           {failed && <p className="error">诗没有取到，请再打开一次</p>}
@@ -227,7 +259,12 @@ export function TreeScreen({
         <Arrow to="next" onClick={() => step(1)} />
       </div>
       <div className="actions">
-        <button type="button" className="button solid" aria-label="读诗，打开这首诗" onClick={open}>
+        <button
+          type="button"
+          className="button solid"
+          aria-label="读诗，打开这首诗"
+          onClick={() => open(index)}
+        >
           读诗
         </button>
         <Link to="/list" className="button" aria-label="目录，直接挑一首诗" onClick={onList}>
@@ -237,10 +274,13 @@ export function TreeScreen({
           试墨
         </Link>
       </div>
-      <Link to="/library" className="library-link" aria-label="字库，看每个字变成什么">
-        字库
-      </Link>
-      <SoundButton />
+      <div className="tools">
+        <Link to="/library" className="icon-button" aria-label="字库，看每个字变成什么" title="字库">
+          <LayoutGrid size={24} strokeWidth={1.4} aria-hidden />
+        </Link>
+        <FaceButton sample={poem ? parse(poem.text)[0]?.slice(0, 7) : ''} wide={wide} />
+        <SoundButton />
+      </div>
     </main>
   );
 }

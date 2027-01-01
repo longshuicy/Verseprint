@@ -16,7 +16,6 @@ function dotsOf(title: string, text: string, w: number, h: number) {
   const sheet: Sheet = { dots: [], tag: '', w, h };
   const g = createPen(context(), rng(o.seed!), palette(o.accent), 1.6, sheet);
   o.paint(g, w, h);
-  o.over?.(g, w, h);
   return sheet.dots;
 }
 
@@ -29,6 +28,11 @@ test('the same poem gives the same picture', () => {
 test('江雪 shows mountains, snow and a boat on water', () => {
   const drawn = new Set(dotsOf('江雪', RIVER_SNOW, 390, 844).map((d) => d.k));
   for (const id of ['mountain', 'snow', 'boat', 'water']) expect(drawn).toContain(id);
+});
+
+test('sun and 霞 share the sky', () => {
+  const drawn = new Set(dotsOf('', '朝来夕往影无踪，一任东西逐浪冲。', 390, 844).map((d) => d.k));
+  for (const id of ['sun', 'rosy', 'wave']) expect(drawn).toContain(id);
 });
 
 test('a poem with no imagery still gets a scene', () => {

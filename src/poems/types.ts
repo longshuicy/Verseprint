@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FORMS, type Form } from './form';
 
 /** How a poem is stored in public/poems/*.json. */
 export const PoemRecord = z.object({
@@ -9,7 +10,8 @@ export const PoemRecord = z.object({
   /** Ring position. The first added is the centre. */
   order: z.number().int(),
   date: z.string().optional(),
-  form: z.string().optional(),
+  /** 体裁. Left out, it is worked out from the lines. */
+  form: z.enum(FORMS).optional(),
   preface: z.string().optional(),
   notes: z.string().optional(),
   /** Effect ids that are wrong for this one poem. */
@@ -28,6 +30,8 @@ export interface PoemText {
   title: string;
   author: string;
   text: string;
+  /** 体裁. A visitor's own poem has none. */
+  form?: Form;
   seal?: string;
   disabledEffects?: string[];
 }
@@ -35,3 +39,7 @@ export interface PoemText {
 export interface Poem extends PoemText {
   id: string;
 }
+
+/** What is written beside the poem: title, author and form, as far as they are known. */
+export const signature = ({ title, author, form }: Partial<PoemText>) =>
+  [title, author, form].filter(Boolean).join('　');

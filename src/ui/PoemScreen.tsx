@@ -19,7 +19,7 @@ export function PoemScreen({ onSelect }: { onSelect: (set: PoemSet, index: numbe
 
   const go = (d: number) => {
     const next = poems[(index + d + poems.length) % poems.length];
-    navigate(`/poem/${set}/${next.id}`, { replace: true, state });
+    navigate(`/poem/${set}/${next.id}`, { replace: true, state: fromList ? state : undefined });
   };
 
   // The tree opens on the poem we were reading.
@@ -31,7 +31,7 @@ export function PoemScreen({ onSelect }: { onSelect: (set: PoemSet, index: numbe
   if (index < 0) return loading ? <main className="screen" aria-busy /> : <Navigate to="/" replace />;
 
   return (
-    <PoemStage poem={poems[index]} stage={stage} onTurn={go}>
+    <PoemStage poem={poems[index]} stage={stage} onTurn={go} landed={!!state?.landed}>
       {fromList ? (
         <BackLink to="/list" label="目录，返回挑诗">
           目录

@@ -26,7 +26,7 @@ const MAX_PIXELS = 6e6;
 /** A box to keep clear of dots, with an optional soft margin in px. */
 export type Clearing = Box & { soft?: number };
 
-/** A picture the visitor can turn by hand. It never turns on its own. */
+/** A picture that turns around a point. It moves only when the caller or the visitor moves it. */
 export interface Spin {
   x: number;
   y: number;
@@ -40,8 +40,6 @@ export interface PaintingOptions extends Entrance {
   w: number;
   h: number;
   paint(g: Pen, w: number, h: number): void;
-  /** Drawn after the clearings, so it may cross the words. */
-  over?(g: Pen, w: number, h: number): void;
   clear?: Clearing[];
   accent?: string;
   seed?: number;
@@ -66,6 +64,10 @@ export interface PaintingOptions extends Entrance {
 export interface Painting {
   /** Stir one effect. With the letters of a word, their ink first flies into the picture. */
   touch(id: string, letters?: Letter[]): void;
+  /** Keep one effect gently awake, while the pointer rests on its word. Null lets it settle. */
+  rouse(id: string | null): void;
+  /** Whether an effect has a place in the picture. */
+  shows(id: string): boolean;
   /** The effect drawn at a point, if any. */
   effectAt(x: number, y: number): string | null;
   /** Show the current state now. */
@@ -98,6 +100,9 @@ export function startPainting(cv: HTMLCanvasElement, o: PaintingOptions): Painti
   let born = 0;
   let until = 0;
   let burst: Burst | null = null;
+  let rousing: string | null = null;
+  /** How awake each effect is, 0..1. Those at rest are left out. */
+  const roused = new Map<string, number>();
   const stir: Stir = { x: 0, y: 0, strength: 0 };
   let stopped = false;
   let stillGuests: Dot[] = [];
@@ -163,7 +168,6 @@ export function startPainting(cv: HTMLCanvasElement, o: PaintingOptions): Painti
       soften(x);
       x.restore();
     }
-    o.over?.(g, W, H);
     type = c;
   }
 
@@ -197,7 +201,7 @@ export function startPainting(cv: HTMLCanvasElement, o: PaintingOptions): Painti
     x.globalAlpha = intro;
     x.drawImage(type, 0, 0, W, H);
     const dots = stillGuests.length ? [...sheet.dots, ...stillGuests] : sheet.dots;
-    if (dots.length) paintDots(x, dots, clock, H, intro, burst, stir, motionOf, o);
+    if (dots.length) paintDots(x, dots, clock, H, intro, burst, stir, motionOf, o, roused);
     if (past && fade > 0) {
       x.setTransform(1, 0, 0, 1, 0, 0);
       x.globalAlpha = fade;
@@ -224,6 +228,11 @@ export function startPainting(cv: HTMLCanvasElement, o: PaintingOptions): Painti
     if (!born) born = now;
     if (burst && (burst.age += dt) > BURST_LENGTH) burst = null;
     stir.strength *= Math.pow(0.12, dt);
+    for (const [id, level] of roused) {
+      const next = level + ((id === rousing ? 1 : 0) - level) * (1 - Math.pow(0.005, dt));
+      if (id !== rousing && next < 0.01) roused.delete(id);
+      else roused.set(id, next);
+    }
     if (o.spin) {
       o.spin.angle += o.spin.speed * dt;
       o.spin.speed *= Math.pow(0.2, dt);
@@ -307,6 +316,14 @@ export function startPainting(cv: HTMLCanvasElement, o: PaintingOptions): Painti
       burst = startBurst(id, sheet.dots, letters, Math.random, guests);
       wake();
     },
+    rouse(id) {
+      if (id === rousing) return;
+      rousing = id;
+      if (calm.matches) return;
+      if (id && !roused.has(id)) roused.set(id, 0);
+      wake();
+    },
+    shows: (id) => sheet.dots.some((d) => d.k === id),
     effectAt(x, y) {
       const count = new Map<string, number>();
       for (const d of sheet.dots)
@@ -321,6 +338,7 @@ export function startPainting(cv: HTMLCanvasElement, o: PaintingOptions): Painti
     settle() {
       burst = null;
       stir.strength = 0;
+      roused.clear();
       stillGuests = [];
       frame(1);
     },

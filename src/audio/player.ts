@@ -47,11 +47,21 @@ function buffer(ctx: AudioContext, key: string, rate: number, make: (rate: numbe
   return b;
 }
 
+/**
+ * An iPhone on silent mutes web audio unless the page says it plays media. That also pauses the visitor's
+ * own music, so it is asked for only while the sound is on.
+ */
+function claimSpeaker(claim: boolean) {
+  const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
+  if (audioSession) audioSession.type = claim ? 'playback' : 'auto';
+}
+
 /** The audio graph, or null while the sound is off. */
 function open(): Graph | null {
   if (!on) return null;
   if (graph) return graph;
   if (typeof AudioContext === 'undefined') return null;
+  claimSpeaker(true);
   const ctx = new AudioContext();
   const master = ctx.createGain();
   master.gain.value = MASTER;
@@ -156,6 +166,7 @@ export const sound = {
     if (next) {
       const g = open();
       if (g) {
+        claimSpeaker(true);
         void g.ctx.resume();
         g.master.gain.cancelScheduledValues(g.ctx.currentTime);
         g.master.gain.setTargetAtTime(MASTER, g.ctx.currentTime, 0.05);
@@ -166,7 +177,10 @@ export const sound = {
       const { ctx, master } = graph;
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
-      sleeping = window.setTimeout(() => void ctx.suspend(), 400);
+      sleeping = window.setTimeout(() => {
+        void ctx.suspend();
+        claimSpeaker(false);
+      }, 400);
     }
     for (const listener of listeners) listener();
   },

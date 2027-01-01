@@ -1,10 +1,11 @@
+import { signature } from '../poems/types';
 import { effectColor } from './dictionary';
-import { SERIF } from './fonts';
+import { faceSize, SERIF, titleType, type Face } from './fonts';
 import type { Page } from './pages';
 import { palette, PRINT } from './palette';
 
 /** One flat PNG of the painting and the poem together, as a data URL. */
-export function snapshot(cv: HTMLCanvasElement, { poem, lines, an, L }: Page, w: number): string {
+export function snapshot(cv: HTMLCanvasElement, { poem, lines, an, L }: Page, w: number, face: Face): string {
   const ink = palette().ink;
 
   const c = document.createElement('canvas');
@@ -16,7 +17,7 @@ export function snapshot(cv: HTMLCanvasElement, { poem, lines, an, L }: Page, w:
   x.textAlign = 'center';
   x.textBaseline = 'middle';
 
-  x.font = `700 ${L.fontSize}px ${SERIF}`;
+  x.font = `${face.weight} ${faceSize(face, L)}px ${face.css}`;
   lines.forEach((line, i) =>
     [...line].forEach((char, j) => {
       const id = an.marks[i][j];
@@ -25,11 +26,11 @@ export function snapshot(cv: HTMLCanvasElement, { poem, lines, an, L }: Page, w:
     }),
   );
 
-  const size = L.title.fontSize;
+  const title = titleType(face, L.title.fontSize);
   x.fillStyle = PRINT.soft;
-  x.font = `500 ${size}px ${SERIF}`;
-  [...(poem.title + (poem.author ? '　' + poem.author : ''))].forEach((char, j) =>
-    x.fillText(char, L.title.x, L.title.top + size / 2 + j * size * 1.22),
+  x.font = `${title.weight} ${title.size}px ${face.css}`;
+  [...signature(poem)].forEach((char, j) =>
+    x.fillText(char, L.title.x, L.title.top + title.size / 2 + j * title.adv),
   );
 
   if (poem.seal) {

@@ -1,4 +1,4 @@
-import type { PoemText } from '../poems/types';
+import { signature, type PoemText } from '../poems/types';
 import type { Box } from './effect';
 import { clamp } from './math';
 
@@ -54,12 +54,13 @@ export function layout(lines: string[], W: number, H: number, poem: Partial<Poem
     h: sealHeight,
   };
   // Classical titles can be very long. The title shrinks to end above the seal, then the seal moves down.
-  const { title = '', author = '' } = poem;
-  const count = title.length + (author ? author.length + 1 : 0);
+  const count = signature(poem).length;
+  // The form is extra: the seal makes room for it, so that it does not shrink the title.
+  const named = signature({ ...poem, form: undefined }).length;
   const largest = (portrait ? 18 : 24) * small;
-  const sizeFor = (room: number) => room / (count * 1.23);
+  const sizeFor = (room: number, chars = count) => room / (chars * 1.23);
   const lowest = H - 24 - (poem.seal ? seal.h + 10 : 0);
-  let titleSize = Math.min(poem.seal ? sizeFor(seal.y - 10 - top) : Infinity, largest);
+  let titleSize = Math.min(poem.seal ? sizeFor(seal.y - 10 - top, named) : Infinity, largest);
   if (titleSize < 12) titleSize = 12;
   titleSize = clamp(sizeFor(lowest - top), 9, titleSize);
   if (poem.seal) seal.y = Math.max(seal.y, top + count * titleSize * 1.23 + 10);

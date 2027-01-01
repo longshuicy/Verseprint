@@ -54,9 +54,19 @@ test('filters combine, and only choices that lead somewhere are offered', () => 
   // The current choice stays, so it can be cleared.
   expect(find({ query: '王维', poet: '李白', scene: '月' })).toEqual({
     poems: [],
+    forms: [],
     poets: ['李白'],
     scenes: ['月'],
   });
+});
+
+test('forms are offered in their own order, and narrow the other choices', () => {
+  const forms = (['词', '五律', '五绝', '五绝'] as const).map((form, i) => ({ ...all[i], form }));
+  expect(catalogue(forms, NO_FILTER).forms).toEqual(['五绝', '五律', '词']);
+  expect(catalogue(forms, { ...NO_FILTER, scene: '月' }).forms).toEqual(['五绝', '五律']);
+  const found = catalogue(forms, { ...NO_FILTER, form: '词' });
+  expect(found.poems.map((p) => p.id)).toEqual(['a']);
+  expect(found.poets).toEqual(['其他']);
 });
 
 test('a row shows the first line without punctuation', () => {

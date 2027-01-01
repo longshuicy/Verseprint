@@ -1,5 +1,5 @@
 import { defineEffect } from '../engine/effect';
-import { clamp, TAU } from '../engine/math';
+import { clamp, smooth, TAU } from '../engine/math';
 import { glow } from '../engine/motion';
 
 export default defineEffect({
@@ -29,37 +29,51 @@ export default defineEffect({
   slotOrder: 1,
   lead: 2,
   motion: glow,
+  /** A crescent, so it never reads as the sun: firm edges, a stippled body and a breath of earthshine. */
   draw(g, b) {
     const R = g.R;
     const r = Math.min(b.w, b.h) * 0.36;
     const cx = b.x + b.w / 2;
     const cy = b.y + b.h / 2;
-    const n = clamp(r * r * 0.55, 900, 9000) | 0;
-    g.path((t) => [cx + Math.cos(t * TAU) * r, cy + Math.sin(t * TAU) * r], (r * 3.7) | 0, {
-      r: 0.8,
-      a: 0.95,
-      c: null,
-    });
+    // A smaller disc, up and to the left, hides the rest of the moon. In radii.
+    const du = 0.31;
+    const dv = 0.16;
+    const hidden = 0.9;
+    // The middle of the lit side.
+    const facing = 0.476;
+    g.path(
+      (t) => {
+        const a = facing + (t * 2 - 1) * 2.02;
+        return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+      },
+      r * 2.5,
+      { r: 0.8, a: 0.95 },
+    );
+    g.path(
+      (t) => {
+        const a = facing + (t * 2 - 1) * 1.64;
+        return [cx + (Math.cos(a) * hidden - du) * r, cy + (Math.sin(a) * hidden - dv) * r];
+      },
+      r * 1.8,
+      { r: 0.6, a: 0.8 },
+    );
+    const n = clamp(r * r * 1.1, 3000, 16000) | 0;
     for (let i = 0; i < n; i++) {
       const a = R() * TAU;
-      const k = i % 5 ? Math.pow(R(), 2.6) * 0.62 : 1 - Math.sqrt(R());
-      const low = 0.75 + 0.25 * Math.sin(a);
+      const k = Math.sqrt(R()) * 0.97;
+      const u = Math.cos(a) * k;
+      const v = Math.sin(a) * k;
+      const lit = Math.hypot(u + du, v + dv) - hidden;
+      if (lit < 0) {
+        if (i % 24 === 0) g.sp(cx + u * r, cy + v * r, 0.4, 0.28, g.P.acc);
+        continue;
+      }
       g.sp(
-        cx + Math.cos(a) * r * (1 - k),
-        cy + Math.sin(a) * r * (1 - k),
-        0.45 + R() * 0.55,
-        Math.max(0.28, 0.9 - k) * low,
-        R() < 0.3 ? g.P.acc : g.P.ink,
-      );
-    }
-    for (let i = 0; i < n * 0.16; i++) {
-      const a = R() * TAU;
-      const k = Math.pow(R(), 2.2);
-      g.sp(
-        cx + Math.cos(a) * r * (1.01 + k * 0.4),
-        cy + Math.sin(a) * r * (1.01 + k * 0.4),
-        0.4 + R() * 0.4,
-        0.55 * (1 - k),
+        cx + u * r,
+        cy + v * r,
+        0.45 + R() * 0.4,
+        0.5 + 0.45 * smooth(0, 0.3, lit),
+        R() < 0.4 ? g.P.acc : g.P.ink,
       );
     }
   },

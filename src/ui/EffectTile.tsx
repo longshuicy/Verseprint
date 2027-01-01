@@ -5,6 +5,7 @@ import { hintOf } from '../effects';
 import type { Effect } from '../engine/effect';
 import { hash } from '../engine/math';
 import { effectColor } from '../engine/dictionary';
+import { SONG } from '../engine/fonts';
 import type { Painting, PaintingOptions } from '../engine/painting';
 import { InkCanvas } from './InkCanvas';
 import { answer, sendInk } from './wordMotion';
@@ -57,7 +58,7 @@ export function EffectTile({ effect }: { effect: Effect }) {
         <button
           type="button"
           aria-label={`看“${effect.label}”动起来`}
-          onClick={(e) => sendInk([e.currentTarget], id, NAME_SIZE, canvas.current, painting.current)}
+          onClick={(e) => sendInk([e.currentTarget], id, NAME_SIZE, SONG, canvas.current, painting.current)}
         >
           {effect.label}
         </button>

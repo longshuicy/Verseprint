@@ -1,6 +1,7 @@
 import { sound } from '../audio/player';
 import { ARRIVE, type Letter } from '../engine/burst';
 import { effectColor } from '../engine/dictionary';
+import type { Face } from '../engine/fonts';
 import type { Painting } from '../engine/painting';
 
 const isCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,7 +39,7 @@ export function answer(el: Element) {
 }
 
 /** Every character inside an element, with the middle of its ink relative to `origin`. */
-function lettersOf(el: Element, size: number, color: string, origin: DOMRect): Letter[] {
+function lettersOf(el: Element, size: number, face: Face, color: string, origin: DOMRect): Letter[] {
   const text = el.firstChild;
   if (!text) return [];
   const range = document.createRange();
@@ -47,7 +48,7 @@ function lettersOf(el: Element, size: number, color: string, origin: DOMRect): L
     range.setStart(text, at);
     range.setEnd(text, (at += char.length));
     const box = range.getBoundingClientRect();
-    return { char, x: box.x + box.width / 2 - origin.x, y: box.y + size / 2 - origin.y, size, color };
+    return { char, x: box.x + box.width / 2 - origin.x, y: box.y + size / 2 - origin.y, size, color, face };
   });
 }
 
@@ -56,15 +57,17 @@ export function sendInk(
   parts: Element[],
   id: string,
   size: number,
+  face: Face,
   canvas: HTMLCanvasElement | null,
   painting: Painting | null,
+  silent = false,
 ) {
   if (!canvas || !painting) return;
   // Measure at rest, not halfway through an earlier tap.
   for (const el of parts) for (const a of el.getAnimations()) a.cancel();
   const origin = canvas.getBoundingClientRect();
-  const letters = parts.flatMap((el) => lettersOf(el, size, effectColor(id), origin));
+  const letters = parts.flatMap((el) => lettersOf(el, size, face, effectColor(id), origin));
   painting.touch(id, letters);
   parts.forEach(dissolve);
-  sound.tap(id, letters.map((l) => l.char).join(''), isCalm() ? 0 : ARRIVE);
+  if (!silent) sound.tap(id, letters.map((l) => l.char).join(''), isCalm() ? 0 : ARRIVE);
 }
