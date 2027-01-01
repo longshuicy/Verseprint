@@ -47,6 +47,8 @@ npm run dev
 | `src/ui/`       | React screens and components                                                     |
 | `public/poems/` | Poems as JSON, fetched when needed and never bundled into the code               |
 
+[docs/design.md](docs/design.md) explains how words become a picture.
+
 ## Add an effect
 
 Create one file in `src/effects/`. It registers itself and appears in the 字库.
