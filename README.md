@@ -20,7 +20,7 @@ Turns a Chinese poem into a moving picture made of ink dots. The characters deci
 - **Read:** tap a coloured word and its ink flies into the picture. Tap the picture and its words answer. Drag through the dots to stir them. The first poem of a visit shows this by itself, and with a mouse, pointing at a word or the picture enlarges its other half.
 - **Long poems:** more than 62 characters or 18 lines opens one sentence at a time, and each sentence adds to the scene. The last page shows the whole text.
 - **试墨:** paste your own poem. It stays in the browser tab and is never stored or sent.
-- **字库:** see all 60 effects and the characters that trigger them. Tap one to stir it, or save the whole chart as a PNG.
+- **字库:** see all 59 effects and the characters that trigger them. Tap one to stir it, or save the whole chart as a PNG.
 - **Sound:** off until you turn it on. Each coloured character plucks its own string, and 风, 雨, 水 and 浪 lie quietly under the picture.
 - **Save** any page as a PNG.
 

@@ -108,7 +108,7 @@ export function scene(g: Pen, W: number, H: number, an: Analysis, words: Box): v
     });
   }
 
-  if (has('cloud') || has('net') || has('hair')) air = air.filter((id) => id !== 'smoke');
+  if (has('cloud') || has('hair')) air = air.filter((id) => id !== 'smoke');
   if (has('star')) put('star', port ? SKY : { x: W * 0.03, y: H * 0.03, w: W * 0.94, h: H * 0.5 });
   if (air[0] === 'snow') {
     put('snow', FULL);

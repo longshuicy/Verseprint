@@ -4,8 +4,8 @@ import { analyze, parse, runsOf } from '../src/engine/dictionary';
 
 const idsOf = (text: string, title = '', disabled?: string[]) => analyze(parse(text), title, disabled).ids;
 
-test('60 effects are on the 字库 page, with unique ids and characters', () => {
-  expect(EFFECTS.filter((e) => e.group)).toHaveLength(60);
+test('59 effects are on the 字库 page, with unique ids and characters', () => {
+  expect(EFFECTS.filter((e) => e.group)).toHaveLength(59);
   expect(new Set(EFFECTS.map((e) => e.id)).size).toBe(EFFECTS.length);
   const chars = EFFECTS.flatMap((e) => [...(e.chars ?? '')]);
   expect(chars.filter((c, i) => chars.indexOf(c) !== i)).toEqual([]);
@@ -43,6 +43,7 @@ describe('meaning before characters', () => {
     ['春风不度玉门关', 'city', 'tower'],
     ['花甲方惊在眼前', null, 'flower'],
     ['烟花三月下扬州', 'flower', 'moon'],
+    ['白发云上游', 'cloud', 'none'],
     ['江州司马青衫湿', null, 'horse'],
   ])('%s', (line, present, absent) => {
     const ids = idsOf(line);
