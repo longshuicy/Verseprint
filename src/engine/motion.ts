@@ -103,7 +103,12 @@ export interface Entrance {
   origins?: ReadonlyMap<string, readonly [number, number]>;
 }
 
-/** Paint all dots at time `t`, batched by colour and strength so thousands stay cheap. */
+const NONE_ROUSED: ReadonlyMap<string, number> = new Map();
+
+/**
+ * Paint all dots at time `t`, batched by colour and strength so thousands stay cheap.
+ * `roused` says how awake an effect is, 0..1, while the pointer rests on its word.
+ */
 export function paintDots(
   x: CanvasRenderingContext2D,
   dots: Dot[],
@@ -114,6 +119,7 @@ export function paintDots(
   stir: Stir,
   motionOf: (tag: string) => Motion,
   { kept, origins }: Entrance = {},
+  roused: ReadonlyMap<string, number> = NONE_ROUSED,
 ): void {
   const batches = new Map<string, number[]>();
   const m: Mote = { x: 0, y: 0, a: 0, r: 0, phase: 0, dot: dots[0] };
@@ -129,7 +135,9 @@ export function paintDots(
     m.phase = d.p * TAU;
     m.dot = d;
     const mine = burst?.id === d.k;
-    motionOf(d.k)(m, t, h, mine ? push : 1);
+    const awake = roused.get(d.k) ?? 0;
+    motionOf(d.k)(m, t, h, (mine ? push : 1) + awake * 1.4);
+    m.r *= 1 + awake * 0.45;
     if (burst) {
       const dx = m.x - burst.x;
       const dy = m.y - burst.y;

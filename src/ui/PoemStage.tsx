@@ -19,6 +19,7 @@ import { Arrow } from './controls';
 import { InkCanvas } from './InkCanvas';
 import { SaveButton } from './SaveButton';
 import { SoundButton } from './SoundButton';
+import { useDemo } from './useDemo';
 import type { Stage } from './useStage';
 import { answer, sendInk } from './wordMotion';
 
@@ -36,11 +37,18 @@ interface Props {
   children?: ReactNode;
 }
 
+/** What the mouse is over: one word, or the part of the picture that an effect drew. */
+interface Lit {
+  page: Page;
+  effect: string;
+  word?: string;
+}
+
 const NO_CLEARINGS: Clearing[] = [];
 
 /**
  * 诗境: the painting with the poem's words over it. Tap a coloured word and its ink flies into the
- * picture. Tap the picture and its words answer. A long poem opens one sentence at a time, each adding
+ * picture. Tap the picture and its words answer. The mouse links the two before any tap. A long poem opens one sentence at a time, each adding
  * to the scene, and ends with the whole text.
  */
 export function PoemStage({
@@ -54,6 +62,7 @@ export function PoemStage({
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const painting = useRef<Painting>(null);
+  const words = useRef<HTMLDivElement>(null);
 
   const pages = useMemo(() => readPoem(poem, w, h), [poem, w, h]);
   const last = pages.length - 1;
@@ -80,6 +89,16 @@ export function PoemStage({
   useEffect(() => sound.scene(heard.split(',')), [heard]);
   useEffect(() => () => sound.scene([]), []);
 
+  const { hint, learn } = useDemo(words, canvas, painting, options, L.fontSize);
+
+  const [over, setOver] = useState<Lit | null>(null);
+  // Word numbers mean nothing on another page.
+  const lit = over?.page === page ? over : null;
+  const isLit = (id: string, word: number | null) =>
+    lit?.word === undefined ? lit?.effect === id : lit.word === String(word);
+  const roused = lit?.word === undefined ? null : lit.effect;
+  useEffect(() => painting.current?.rouse(roused), [roused, options]);
+
   const save = () => {
     painting.current?.settle();
     return snapshot(canvas.current!, page, w);
@@ -88,6 +107,23 @@ export function PoemStage({
   // A shortcut for pointers. The words themselves are the buttons for everyone else.
   const pressed = useRef([0, 0]);
   const trail = useRef([0, 0]);
+  /** What would answer a click here. */
+  const under = (e: PointerEvent<HTMLElement>): Lit | null => {
+    const target = e.target as Element;
+    if (e.pointerType !== 'mouse' || !e.currentTarget.contains(target)) return null;
+    const button = target.closest<HTMLElement>('[data-word]');
+    if (button) return { page, effect: button.dataset.effect!, word: button.dataset.word };
+    if (target.closest('button, a, .desk')) return null;
+    const origin = canvas.current!.getBoundingClientRect();
+    const effect = painting.current?.effectAt(e.clientX - origin.x, e.clientY - origin.y);
+    return effect ? { page, effect } : null;
+  };
+  const point = (e: PointerEvent<HTMLElement>) => {
+    const next = under(e);
+    setOver((now) =>
+      now?.page === next?.page && now?.effect === next?.effect && now?.word === next?.word ? now : next,
+    );
+  };
   /** Drawing a finger through the ink raises a little wind. */
   const stir = (e: PointerEvent<HTMLElement>) => {
     const [x, y] = trail.current;
@@ -104,6 +140,7 @@ export function PoemStage({
     const id = painting.current?.effectAt(e.clientX - origin.x, e.clientY - origin.y);
     // Blank paper turns the page of a long poem.
     if (!id) return void (step < last && go(1));
+    learn();
     painting.current?.touch(id);
     sound.tap(id);
     e.currentTarget.querySelectorAll(`.words [data-effect="${id}"]`).forEach(answer);
@@ -113,6 +150,7 @@ export function PoemStage({
   const wordText = (word: number | null) =>
     lines.map((line, i) => [...line].filter((_, j) => an.words[i][j] === word).join('')).join('');
   const tapWord = (e: MouseEvent<HTMLElement>, id: string) => {
+    learn();
     const { word } = e.currentTarget.dataset;
     const parts = e.currentTarget.closest('.words')!.querySelectorAll(`[data-word="${word}"]`);
     sendInk([...parts], id, L.fontSize, canvas.current, painting.current);
@@ -120,15 +158,20 @@ export function PoemStage({
 
   return (
     <main
-      className="screen poem"
+      className={lit ? 'screen poem pointing' : 'screen poem'}
       onPointerDown={(e) => (pressed.current = trail.current = [e.clientX, e.clientY])}
-      onPointerMove={stir}
+      onPointerMove={(e) => {
+        stir(e);
+        point(e);
+      }}
+      onPointerLeave={() => setOver(null)}
       onClick={tapPicture}
     >
       <InkCanvas options={options} label="由这首诗生成的墨点画" canvasRef={canvas} paintingRef={painting} />
       <article aria-label={poem.title || '无题'}>
         <div
           key={step}
+          ref={words}
           className={!long ? 'words' : step < last ? 'words scene' : 'words full'}
           aria-live={long ? 'polite' : undefined}
           style={{ right: w - L.right, top: L.top, gap: L.pitch - L.fontSize, fontSize: L.fontSize }}
@@ -140,6 +183,7 @@ export function PoemStage({
                   <button
                     key={j}
                     type="button"
+                    className={isLit(id, word) ? 'lit' : undefined}
                     data-effect={id}
                     data-word={word}
                     aria-label={`看“${wordText(word)}”动起来`}
@@ -178,6 +222,11 @@ export function PoemStage({
           </div>
         )}
       </article>
+      {hint && (
+        <p className="hint" style={{ left: `${playerAt * 100}%` }}>
+          点字，墨入画；点画，字回应
+        </p>
+      )}
       <SaveButton take={save} alt="这首诗的图片" wide={wide} />
       <SoundButton />
       {children}

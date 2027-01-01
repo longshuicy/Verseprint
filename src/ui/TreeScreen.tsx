@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useDocumentTitle } from 'usehooks-ts';
+import { useDocumentTitle, useMediaQuery } from 'usehooks-ts';
 import { sound } from '../audio/player';
 import type { Lens } from '../engine/lens';
 import type { Painting, PaintingOptions, Spin } from '../engine/painting';
@@ -11,6 +11,7 @@ import { Arrow, SetTabs } from './controls';
 import { InkCanvas } from './InkCanvas';
 import { SoundButton } from './SoundButton';
 import { useStage, type Stage } from './useStage';
+import { useSway } from './useSway';
 
 export interface Selection {
   set: PoemSet;
@@ -93,6 +94,10 @@ export function TreeScreen({
     [pageKey, index, first, w, h, portrait, wide],
   );
 
+  const place = treePlace(stage);
+  const { hint, takeHold, pickUp } = useSway(spin, lens, place, painting, !!options);
+  const hovers = useMediaQuery('(hover: hover)');
+
   const poem = poems[index];
   const step = (d: number) => poems.length && onSelect(set, (index + d + poems.length) % poems.length);
   const open = () => {
@@ -101,7 +106,6 @@ export function TreeScreen({
     navigate(`/poem/${set}/${poem.id}`);
   };
 
-  const place = treePlace(stage);
   const reach = place.radius * 1.06;
   const drag = useRef<{
     a: number;
@@ -122,6 +126,7 @@ export function TreeScreen({
 
   /** Look at a point given relative to the centre of the tree. */
   const look = (x: number, y: number, touch: boolean) => {
+    pickUp();
     lens.on = Math.hypot(x, y) < place.radius * 1.02;
     lens.r = touch ? 72 : 84;
     lens.x = place.cx + x;
@@ -142,6 +147,7 @@ export function TreeScreen({
   const onDown = (e: PointerEvent<HTMLElement>) => {
     const [x, y] = point(e);
     e.currentTarget.setPointerCapture(e.pointerId);
+    takeHold();
     spin.speed = 0;
     drag.current = { a: Math.atan2(y, x), time: e.timeStamp, x, y, speed: 0, moved: false, looking: false };
     if (e.pointerType !== 'mouse')
@@ -211,6 +217,14 @@ export function TreeScreen({
         onPointerLeave={(e) => e.pointerType === 'mouse' && !drag.current && putDown()}
         onContextMenu={(e) => e.preventDefault()}
       />
+      {hint && (
+        <p
+          className="hint"
+          style={{ left: place.cx, top: Math.min(h - 32, place.cy + reach + 4), bottom: 'auto' }}
+        >
+          {hovers ? '指着年轮，细看诗句' : '按住年轮，细看诗句'}
+        </p>
+      )}
       <h1 className="wordmark">字生万物</h1>
       <SetTabs set={set} onSet={(next) => onSelect(next, 0)} />
       <div className="picker">

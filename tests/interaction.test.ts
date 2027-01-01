@@ -2,6 +2,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { expect, test, vi } from 'vitest';
 import { ARRIVE, BURST_LENGTH, flightAt, hushOf, pushOf, startBurst, waveAt } from '../src/engine/burst';
 import { rng } from '../src/engine/math';
+import { paintDots, still } from '../src/engine/motion';
 import type { Dot } from '../src/engine/pen';
 import { ringAt } from '../src/engine/tree';
 
@@ -74,4 +75,15 @@ test('tapping a tree finds rings from the centre outwards', () => {
     expect(new Set(found).size).toBe(25);
   }
   expect(ringAt(poems, 172, 260, 0)).toBe(-1);
+});
+
+test('pointing at a word wakes only its own effect', () => {
+  const ctx = createCanvas(300, 200).getContext('2d') as unknown as CanvasRenderingContext2D;
+  const arc = vi.spyOn(ctx, 'arc');
+  const dots = [dot(200, 90, 'moon'), dot(9, 9, 'water')];
+  const rest = { x: 0, y: 0, strength: 0 };
+  paintDots(ctx, dots, 0, 200, 1, null, rest, () => still, {}, new Map([['moon', 1]]));
+  const radius = Object.fromEntries(arc.mock.calls.map(([x, , r]) => [x, r]));
+  expect(radius[200]).toBeGreaterThan(1);
+  expect(radius[9]).toBe(1);
 });

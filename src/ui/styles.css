@@ -467,6 +467,24 @@ a {
   writing-mode: vertical-rl;
   letter-spacing: inherit;
 }
+.words button.lit {
+  transform: scale(1.22);
+}
+.pointing {
+  cursor: pointer;
+}
+/* In place of a demonstration, for visitors who asked for less motion. */
+.hint {
+  position: absolute;
+  bottom: 84px;
+  padding: 2px 10px;
+  background: var(--bg);
+  color: var(--soft);
+  font: 500 15px/24px var(--sans);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
 .colophon {
   position: absolute;
   color: var(--soft);
@@ -549,6 +567,9 @@ a {
 }
 /* Each column of a new sentence soaks into the paper. No filter may stay on afterwards: it can soften type. */
 @media (prefers-reduced-motion: no-preference) {
+  .words button {
+    transition: transform 0.3s ease-out;
+  }
   .scene p {
     animation: soak 0.9s ease-out backwards;
   }

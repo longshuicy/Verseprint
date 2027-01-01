@@ -58,6 +58,7 @@ export function sendInk(
   size: number,
   canvas: HTMLCanvasElement | null,
   painting: Painting | null,
+  silent = false,
 ) {
   if (!canvas || !painting) return;
   // Measure at rest, not halfway through an earlier tap.
@@ -66,5 +67,5 @@ export function sendInk(
   const letters = parts.flatMap((el) => lettersOf(el, size, effectColor(id), origin));
   painting.touch(id, letters);
   parts.forEach(dissolve);
-  sound.tap(id, letters.map((l) => l.char).join(''), isCalm() ? 0 : ARRIVE);
+  if (!silent) sound.tap(id, letters.map((l) => l.char).join(''), isCalm() ? 0 : ARRIVE);
 }
